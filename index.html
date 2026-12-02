@@ -15,7 +15,7 @@
     }
     body {
       background-color: var(--cssd-bg);
-      padding-bottom: 76px; /* space for mobile bottom nav */
+      padding-bottom: 76px;
     }
     .topbar {
       background: linear-gradient(90deg, var(--cssd-blue), #1565c0);
@@ -118,9 +118,8 @@
     </div>
   </div>
 
-  <!-- MAIN APP SHELL (Shown when logged in) -->
+  <!-- MAIN APP SHELL -->
   <div id="appShell" class="d-none">
-    <!-- Top Header -->
     <nav class="navbar topbar px-3 py-2 sticky-top shadow-sm">
       <div class="d-flex align-items-center gap-2">
         <i class="bi bi-shield-plus fs-4"></i>
@@ -166,7 +165,7 @@
             </div>
           </div>
 
-          <!-- Sections -->
+          <!-- Placeholder Sections (to be built in upcoming steps) -->
           <section id="dashboardSection" class="app-section">
             <h2 class="h4 text-primary fw-bold mb-3" data-i18n="sec_dashboard">CSSD Live Dashboard & Alerts</h2>
             <div class="alert alert-info" data-i18n="coming_next">Module ready for next build step.</div>
@@ -195,8 +194,8 @@
           <section id="resourcesSection" class="app-section d-none">
             <h2 class="h4 text-primary fw-bold mb-3" data-i18n="sec_resources">Machines, Consumables & Incidents</h2>
             <div class="d-flex gap-2 mb-3">
-              <button class="btn btn-outline-primary btn-sm" onclick="showSection('reportsSection')" data-i18n="sec_reports">Reports</button>
-              <button class="btn btn-primary btn-sm admin-only d-none" onclick="showSection('adminSection')" data-i18n="sec_admin">Admin Settings</button>
+              <button class="btn btn-outline-primary btn-lg" onclick="showSection('reportsSection')"><i class="bi bi-file-earmark-bar-graph me-1"></i><span data-i18n="sec_reports">Reports</span></button>
+              <button class="btn btn-primary btn-lg admin-only d-none" onclick="showSection('adminSection')"><i class="bi bi-gear-fill me-1"></i><span data-i18n="sec_admin">Admin Settings</span></button>
             </div>
             <div class="alert alert-info" data-i18n="coming_next">Module ready for next build step.</div>
           </section>
@@ -206,31 +205,92 @@
             <div class="alert alert-info" data-i18n="coming_next">Module ready for next build step.</div>
           </section>
 
+          <!-- STEP 3: ADMIN MASTER SETTINGS SECTION -->
           <section id="adminSection" class="app-section d-none">
-            <h2 class="h4 text-primary fw-bold mb-3" data-i18n="sec_admin">Admin Master Settings</h2>
-            <div class="alert alert-info" data-i18n="coming_next">Module ready for next build step.</div>
-          </section>
-        </main>
-      </div>
-    </div>
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <h2 class="h4 text-primary fw-bold mb-0" data-i18n="sec_admin">Admin Master Settings</h2>
+              <span class="badge bg-primary">Admin Only</span>
+            </div>
+            <div id="adminAlert" class="alert d-none"></div>
 
-    <!-- Mobile Bottom Navigation -->
-    <nav class="bottom-nav shadow-lg">
-      <button class="active" data-section="dashboardSection"><i class="bi bi-speedometer2"></i><span data-i18n="nav_dashboard">Dashboard</span></button>
-      <button data-section="workflowSection"><i class="bi bi-arrow-repeat"></i><span data-i18n="nav_workflow">Process</span></button>
-      <button data-section="instrumentsSection"><i class="bi bi-tools"></i><span data-i18n="nav_instruments">Instruments</span></button>
-      <button data-section="sterilizationSection"><i class="bi bi-thermometer-high"></i><span data-i18n="nav_sterilization">Sterilize</span></button>
-      <button data-section="staffSection"><i class="bi bi-person-badge"></i><span data-i18n="nav_staff">Staff</span></button>
-      <button data-section="resourcesSection"><i class="bi bi-grid"></i><span data-i18n="nav_more">More</span></button>
-    </nav>
-  </div>
+            <!-- Admin Sub-Tabs -->
+            <ul class="nav nav-pills mb-3 gap-2" id="adminTabs" role="tablist">
+              <li class="nav-item">
+                <button class="nav-link active fw-semibold" data-bs-toggle="pill" data-bs-target="#tabInstTypes" type="button">
+                  <i class="bi bi-rulers me-1"></i>Instrument Types & Limits
+                </button>
+              </li>
+              <li class="nav-item">
+                <button class="nav-link fw-semibold" data-bs-toggle="pill" data-bs-target="#tabChecklists" type="button">
+                  <i class="bi bi-list-check me-1"></i>Inspection Checklists
+                </button>
+              </li>
+              <li class="nav-item">
+                <button class="nav-link fw-semibold" data-bs-toggle="pill" data-bs-target="#tabShifts" type="button">
+                  <i class="bi bi-clock-history me-1"></i>Staff Shifts
+                </button>
+              </li>
+            </ul>
 
-  <!-- Supabase + Language Packs + App Logic -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="lang/en.js"></script>
-  <script src="lang/ta.js"></script>
-  <script src="lang/hi.js"></script>
-  <script src="js/config.js"></script>
-  <script src="js/app.js"></script>
-</body>
-</html>
+            <div class="tab-content">
+              <!-- TAB 1: INSTRUMENT TYPES & EDITABLE LIFESPAN LIMITS -->
+              <div class="tab-pane fade show active" id="tabInstTypes">
+                <div class="card border-0 shadow-sm mb-3">
+                  <div class="card-header bg-white fw-bold text-primary">Add / Edit Instrument Type & Max-Use Limit</div>
+                  <div class="card-body">
+                    <p class="small text-muted mb-3">Confirm maximum-use counts with your hospital's CSSD protocol and manufacturer IFU (Instructions for Use).</p>
+                    <input type="hidden" id="editTypeId">
+                    <div class="row g-2">
+                      <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Instrument Type Name *</label>
+                        <input id="typeName" type="text" class="form-control form-control-lg" placeholder="e.g. Artery Forceps">
+                      </div>
+                      <div class="col-md-3">
+                        <label class="form-label small fw-semibold">Category</label>
+                        <input id="typeCategory" type="text" class="form-control form-control-lg" placeholder="e.g. General Surgery">
+                      </div>
+                      <div class="col-md-2">
+                        <label class="form-label small fw-semibold">Max Uses</label>
+                        <input id="typeMaxUse" type="number" min="1" class="form-control form-control-lg" placeholder="Protocol limit">
+                      </div>
+                      <div class="col-md-3">
+                        <label class="form-label small fw-semibold">Warn At Uses</label>
+                        <input id="typeWarnAt" type="number" min="1" class="form-control form-control-lg" placeholder="Warning count">
+                      </div>
+                    </div>
+                    <div class="mt-3 d-flex gap-2">
+                      <button id="saveTypeBtn" class="btn btn-cssd-green btn-lg px-4">Save Instrument Type</button>
+                      <button id="cancelTypeBtn" class="btn btn-outline-secondary btn-lg d-none">Cancel Edit</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="card border-0 shadow-sm">
+                  <div class="card-body table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                      <thead class="table-light">
+                        <tr>
+                          <th>Type Name</th>
+                          <th>Category</th>
+                          <th>Max Use Limit</th>
+                          <th>Warning Threshold</th>
+                          <th class="text-end">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody id="instTypesTableBody">
+                        <tr><td colspan="5" class="text-center text-muted py-3">Loading...</td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+
+              <!-- TAB 2: EDITABLE INSPECTION CHECKLISTS -->
+              <div class="tab-pane fade" id="tabChecklists">
+                <div class="card border-0 shadow-sm mb-3">
+                  <div class="card-header bg-white fw-bold text-primary">Add Checklist Question</div>
+                  <div class="card-body">
+                    <div class="row g-2">
+                      <div class="col-md-3">
+                        <label class="form-label small fw-semibold">Process Stage *</label>
+                        <select id="chk
