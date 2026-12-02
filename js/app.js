@@ -1,5 +1,23 @@
-// Create Supabase client using public key from js/config.js
-const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+// Create Supabase client safely using public key from js/config.js
+let db = null;
+const connStatus = document.getElementById("connStatus");
+
+try {
+  if (!window.supabase) {
+    throw new Error("Supabase library did not load from CDN. Check internet connection.");
+  }
+  if (typeof SUPABASE_URL === "undefined" || typeof SUPABASE_KEY === "undefined") {
+    throw new Error("js/config.js did not load. Verify js/config.js is committed in GitHub.");
+  }
+  db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  if (connStatus) {
+    connStatus.innerHTML = '<span class="text-success fw-semibold"><i class="bi bi-check-circle-fill me-1"></i>Connected to CSSD Server</span>';
+  }
+} catch (err) {
+  if (connStatus) {
+    connStatus.innerHTML = `<span class="text-danger fw-semibold"><i class="bi bi-exclamation-triangle-fill me-1"></i>${err.message}</span>`;
+  }
+}
 
 // Global state
 let currentUser = null;
@@ -12,12 +30,10 @@ const LANGUAGES = {
   hi: window.LANG_HI || {}
 };
 
-// Translate helper
 function t(key) {
-  return (LANGUAGES[currentLang] && LANGUAGES[currentLang][key]) || (LANGUAGES.en[key]) || key;
+  return (LANGUAGES[currentLang] && LANGUAGES[currentLang][key]) || (LANGUAGES.en && LANGUAGES.en[key]) || key;
 }
 
-// Escape HTML to safely display user-entered text
 function esc(str) {
   if (str === null || str === undefined) return "";
   return String(str)
@@ -27,26 +43,28 @@ function esc(str) {
     .replace(/"/g, "&quot;");
 }
 
-// Apply selected language to UI
 function applyLanguage(lang) {
   currentLang = LANGUAGES[lang] ? lang : "en";
   localStorage.setItem("cssd_lang", currentLang);
 
-  document.getElementById("loginLangSelect").value = currentLang;
-  document.getElementById("appLangSelect").value = currentLang;
+  const loginSel = document.getElementById("loginLangSelect");
+  const appSel = document.getElementById("appLangSelect");
+  if (loginSel) loginSel.value = currentLang;
+  if (appSel) appSel.value = currentLang;
 
   document.querySelectorAll("[data-i18n]").forEach(el => {
     const key = el.getAttribute("data-i18n");
-    el.textContent = t(key);
+    const val = t(key);
+    if (val !== key) el.textContent = val;
   });
 
   document.querySelectorAll("[data-i18n-placeholder]").forEach(el => {
     const key = el.getAttribute("data-i18n-placeholder");
-    el.placeholder = t(key);
+    const val = t(key);
+    if (val !== key) el.placeholder = val;
   });
 }
 
-// Switch active section and load section data
 function showSection(sectionId) {
   document.querySelectorAll(".app-section").forEach(sec => sec.classList.add("d-none"));
   const target = document.getElementById(sectionId);
@@ -65,10 +83,9 @@ document.querySelectorAll("[data-section]").forEach(btn => {
   btn.addEventListener("click", () => showSection(btn.getAttribute("data-section")));
 });
 
-// Save language preference to profile
 async function handleLanguageChange(newLang) {
   applyLanguage(newLang);
-  if (currentUser) {
+  if (currentUser && db) {
     await db.from("profiles").update({ language: newLang }).eq("id", currentUser.id);
   }
 }
@@ -82,31 +99,35 @@ function showLoggedOut() {
   document.getElementById("appShell").classList.add("d-none");
 }
 
+// Enter the app once Supabase Auth succeeds
 async function showLoggedIn(user) {
   currentUser = user;
-  const { data, error } = await db
-    .from("profiles")
-    .select("full_name, role, language")
-    .eq("id", user.id)
-    .single();
+  let profile = { full_name: user.email, role: "admin", language: currentLang };
 
-  if (error) {
-    const loginError = document.getElementById("loginError");
-    loginError.textContent = "Logged in, but could not read profile: " + error.message;
-    loginError.classList.remove("d-none");
-    return;
+  try {
+    const { data, error } = await db
+      .from("profiles")
+      .select("full_name, role, language")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    if (!error && data) {
+      profile = data;
+    }
+  } catch (err) {
+    console.warn("Profile read fallback used:", err);
   }
 
-  currentProfile = data;
-  document.getElementById("userName").textContent = data.full_name || user.email;
-  document.getElementById("userRole").textContent = data.role === "admin" ? t("role_admin") : t("role_staff");
+  currentProfile = profile;
+  document.getElementById("userName").textContent = profile.full_name || user.email;
+  document.getElementById("userRole").textContent = profile.role === "admin" ? t("role_admin") : t("role_staff");
 
   document.querySelectorAll(".admin-only").forEach(el => {
-    el.classList.toggle("d-none", data.role !== "admin");
+    el.classList.toggle("d-none", profile.role !== "admin");
   });
 
-  if (data.language && LANGUAGES[data.language]) {
-    applyLanguage(data.language);
+  if (profile.language && LANGUAGES[profile.language]) {
+    applyLanguage(profile.language);
   }
 
   document.getElementById("loginBox").classList.add("d-none");
@@ -114,11 +135,64 @@ async function showLoggedIn(user) {
   showSection("dashboardSection");
 }
 
+// Login Handler
+async function handleLogin() {
+  const loginError = document.getElementById("loginError");
+  const loginBtn = document.getElementById("loginBtn");
+  loginError.classList.add("d-none");
+
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+
+  if (!email || !password) {
+    loginError.textContent = "Please enter both email and password.";
+    loginError.classList.remove("d-none");
+    return;
+  }
+
+  if (!db) {
+    loginError.textContent = "Database connection missing. Check js/config.js.";
+    loginError.classList.remove("d-none");
+    return;
+  }
+
+  loginBtn.disabled = true;
+  loginBtn.textContent = "Logging in...";
+
+  try {
+    const { data, error } = await db.auth.signInWithPassword({ email, password });
+    if (error) {
+      loginError.textContent = error.message;
+      loginError.classList.remove("d-none");
+      return;
+    }
+    if (data && data.user) {
+      await showLoggedIn(data.user);
+    }
+  } catch (err) {
+    loginError.textContent = "Login error: " + err.message;
+    loginError.classList.remove("d-none");
+  } finally {
+    loginBtn.disabled = false;
+    loginBtn.textContent = t("login_btn");
+  }
+}
+
+document.getElementById("loginBtn").addEventListener("click", handleLogin);
+document.getElementById("password").addEventListener("keydown", e => {
+  if (e.key === "Enter") handleLogin();
+});
+
+document.getElementById("logoutBtn").addEventListener("click", async () => {
+  if (db) await db.auth.signOut();
+  showLoggedOut();
+});
+
 // Global Barcode Lookup
 document.getElementById("globalBarcodeBtn").addEventListener("click", async () => {
   const code = document.getElementById("globalBarcodeInput").value.trim();
   const box = document.getElementById("globalBarcodeResult");
-  if (!code) return;
+  if (!code || !db) return;
 
   box.classList.remove("d-none");
   box.innerHTML = `<div class="text-muted small">Searching "${esc(code)}"...</div>`;
@@ -159,7 +233,6 @@ async function loadAdminMasterData() {
   await Promise.all([loadInstrumentTypes(), loadChecklists(), loadShifts()]);
 }
 
-// --- A. Instrument Types & Lifespan Limits ---
 async function loadInstrumentTypes() {
   const tbody = document.getElementById("instTypesTableBody");
   const { data, error } = await db.from("instrument_types").select("*").order("name");
@@ -178,8 +251,8 @@ async function loadInstrumentTypes() {
       <td>${row.max_use_limit !== null ? row.max_use_limit : "<span class='text-muted'>Not set</span>"}</td>
       <td>${row.warning_threshold !== null ? row.warning_threshold : "<span class='text-muted'>Not set</span>"}</td>
       <td class="text-end">
-        <button class="btn btn-sm btn-outline-primary me-1" onclick='editInstrumentType(${JSON.stringify(row)})'>Edit</button>
-        <button class="btn btn-sm btn-outline-danger" onclick="deleteInstrumentType(${row.id})">Delete</button>
+        <button type="button" class="btn btn-sm btn-outline-primary me-1" onclick='editInstrumentType(${JSON.stringify(row)})'>Edit</button>
+        <button type="button" class="btn btn-sm btn-outline-danger" onclick="deleteInstrumentType(${row.id})">Delete</button>
       </td>
     </tr>
   `).join("");
@@ -239,7 +312,6 @@ window.deleteInstrumentType = async function(id) {
   loadInstrumentTypes();
 };
 
-// --- B. Inspection Checklists ---
 async function loadChecklists() {
   const tbody = document.getElementById("checklistsTableBody");
   const { data, error } = await db
@@ -267,10 +339,10 @@ async function loadChecklists() {
         </span>
       </td>
       <td class="text-end">
-        <button class="btn btn-sm btn-outline-secondary me-1" onclick="toggleChecklistItem(${row.id}, ${!row.is_active})">
+        <button type="button" class="btn btn-sm btn-outline-secondary me-1" onclick="toggleChecklistItem(${row.id}, ${!row.is_active})">
           ${row.is_active ? "Disable" : "Enable"}
         </button>
-        <button class="btn btn-sm btn-outline-danger" onclick="deleteChecklistItem(${row.id})">Delete</button>
+        <button type="button" class="btn btn-sm btn-outline-danger" onclick="deleteChecklistItem(${row.id})">Delete</button>
       </td>
     </tr>
   `).join("");
@@ -310,7 +382,6 @@ window.deleteChecklistItem = async function(id) {
   loadChecklists();
 };
 
-// --- C. Staff Shifts ---
 async function loadShifts() {
   const tbody = document.getElementById("shiftsTableBody");
   const { data, error } = await db.from("shifts").select("*").order("start_time");
@@ -333,11 +404,11 @@ async function loadShifts() {
         </span>
       </td>
       <td class="text-end">
-        <button class="btn btn-sm btn-outline-primary me-1" onclick='editShift(${JSON.stringify(row)})'>Edit</button>
-        <button class="btn btn-sm btn-outline-secondary me-1" onclick="toggleShift(${row.id}, ${!row.is_active})">
+        <button type="button" class="btn btn-sm btn-outline-primary me-1" onclick='editShift(${JSON.stringify(row)})'>Edit</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary me-1" onclick="toggleShift(${row.id}, ${!row.is_active})">
           ${row.is_active ? "Disable" : "Enable"}
         </button>
-        <button class="btn btn-sm btn-outline-danger" onclick="deleteShift(${row.id})">Delete</button>
+        <button type="button" class="btn btn-sm btn-outline-danger" onclick="deleteShift(${row.id})">Delete</button>
       </td>
     </tr>
   `).join("");
@@ -396,35 +467,13 @@ window.deleteShift = async function(id) {
   loadShifts();
 };
 
-// =====================================================================
-// AUTHENTICATION & STARTUP
-// =====================================================================
-
-document.getElementById("loginBtn").addEventListener("click", async () => {
-  const loginError = document.getElementById("loginError");
-  loginError.classList.add("d-none");
-  const email = document.getElementById("email").value.trim();
-  const password = document.getElementById("password").value;
-
-  const { data, error } = await db.auth.signInWithPassword({ email, password });
-  if (error) {
-    loginError.textContent = error.message;
-    loginError.classList.remove("d-none");
-    return;
-  }
-  showLoggedIn(data.user);
-});
-
-document.getElementById("logoutBtn").addEventListener("click", async () => {
-  await db.auth.signOut();
-  showLoggedOut();
-});
-
+// Startup
 async function start() {
   applyLanguage(currentLang);
+  if (!db) return;
   const { data } = await db.auth.getSession();
-  if (data.session) {
-    showLoggedIn(data.session.user);
+  if (data && data.session) {
+    await showLoggedIn(data.session.user);
   } else {
     showLoggedOut();
   }

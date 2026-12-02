@@ -110,10 +110,14 @@
             <option value="hi">हिन्दी</option>
           </select>
         </div>
+
+        <!-- Connection status indicator -->
+        <div id="connStatus" class="small text-muted mb-2">Checking connection...</div>
         <div id="loginError" class="alert alert-danger d-none"></div>
-        <input id="email" type="email" class="form-control form-control-lg mb-3" data-i18n-placeholder="email" placeholder="Email">
-        <input id="password" type="password" class="form-control form-control-lg mb-3" data-i18n-placeholder="password" placeholder="Password">
-        <button id="loginBtn" class="btn btn-primary btn-lg w-100 fw-semibold" data-i18n="login_btn">Login</button>
+
+        <input id="email" type="email" autocomplete="username" class="form-control form-control-lg mb-3" data-i18n-placeholder="email" placeholder="Email">
+        <input id="password" type="password" autocomplete="current-password" class="form-control form-control-lg mb-3" data-i18n-placeholder="password" placeholder="Password">
+        <button id="loginBtn" type="button" class="btn btn-primary btn-lg w-100 fw-semibold" data-i18n="login_btn">Login</button>
       </div>
     </div>
   </div>
@@ -133,7 +137,7 @@
           <option value="ta">தமிழ்</option>
           <option value="hi">हिन्दी</option>
         </select>
-        <button id="logoutBtn" class="btn btn-outline-light btn-sm" data-i18n="logout_btn">Logout</button>
+        <button id="logoutBtn" type="button" class="btn btn-outline-light btn-sm" data-i18n="logout_btn">Logout</button>
       </div>
     </nav>
 
@@ -141,14 +145,14 @@
       <div class="row">
         <!-- Desktop Left Sidebar -->
         <aside class="col-lg-2 d-none d-lg-block sidebar-desktop p-3">
-          <button class="nav-item-btn active" data-section="dashboardSection"><i class="bi bi-speedometer2 me-2"></i><span data-i18n="nav_dashboard">Dashboard</span></button>
-          <button class="nav-item-btn" data-section="workflowSection"><i class="bi bi-arrow-repeat me-2"></i><span data-i18n="nav_workflow">Process</span></button>
-          <button class="nav-item-btn" data-section="instrumentsSection"><i class="bi bi-tools me-2"></i><span data-i18n="nav_instruments">Instruments</span></button>
-          <button class="nav-item-btn" data-section="sterilizationSection"><i class="bi bi-thermometer-high me-2"></i><span data-i18n="nav_sterilization">Sterilize</span></button>
-          <button class="nav-item-btn" data-section="staffSection"><i class="bi bi-person-badge me-2"></i><span data-i18n="nav_staff">Staff</span></button>
-          <button class="nav-item-btn" data-section="resourcesSection"><i class="bi bi-box-seam me-2"></i><span data-i18n="nav_more">More</span></button>
-          <button class="nav-item-btn" data-section="reportsSection"><i class="bi bi-file-earmark-bar-graph me-2"></i><span data-i18n="sec_reports">Reports</span></button>
-          <button class="nav-item-btn admin-only d-none" data-section="adminSection"><i class="bi bi-gear-fill me-2 text-primary"></i><span data-i18n="sec_admin">Admin Settings</span></button>
+          <button type="button" class="nav-item-btn active" data-section="dashboardSection"><i class="bi bi-speedometer2 me-2"></i><span data-i18n="nav_dashboard">Dashboard</span></button>
+          <button type="button" class="nav-item-btn" data-section="workflowSection"><i class="bi bi-arrow-repeat me-2"></i><span data-i18n="nav_workflow">Process</span></button>
+          <button type="button" class="nav-item-btn" data-section="instrumentsSection"><i class="bi bi-tools me-2"></i><span data-i18n="nav_instruments">Instruments</span></button>
+          <button type="button" class="nav-item-btn" data-section="sterilizationSection"><i class="bi bi-thermometer-high me-2"></i><span data-i18n="nav_sterilization">Sterilize</span></button>
+          <button type="button" class="nav-item-btn" data-section="staffSection"><i class="bi bi-person-badge me-2"></i><span data-i18n="nav_staff">Staff</span></button>
+          <button type="button" class="nav-item-btn" data-section="resourcesSection"><i class="bi bi-box-seam me-2"></i><span data-i18n="nav_more">More</span></button>
+          <button type="button" class="nav-item-btn" data-section="reportsSection"><i class="bi bi-file-earmark-bar-graph me-2"></i><span data-i18n="sec_reports">Reports</span></button>
+          <button type="button" class="nav-item-btn admin-only d-none" data-section="adminSection"><i class="bi bi-gear-fill me-2 text-primary"></i><span data-i18n="sec_admin">Admin Settings</span></button>
         </aside>
 
         <!-- Main Workspace -->
@@ -159,16 +163,16 @@
               <div class="input-group input-group-lg">
                 <span class="input-group-text bg-white text-primary"><i class="bi bi-upc-scan"></i></span>
                 <input id="globalBarcodeInput" type="text" class="form-control" data-i18n-placeholder="barcode_placeholder" placeholder="Scan or type Set / Instrument barcode...">
-                <button id="globalBarcodeBtn" class="btn btn-cssd-green px-4 fw-semibold" data-i18n="barcode_btn">Find</button>
+                <button id="globalBarcodeBtn" type="button" class="btn btn-cssd-green px-4 fw-semibold" data-i18n="barcode_btn">Find</button>
               </div>
               <div id="globalBarcodeResult" class="mt-2 d-none"></div>
             </div>
           </div>
 
-          <!-- Placeholder Sections (to be built in upcoming steps) -->
+          <!-- Sections -->
           <section id="dashboardSection" class="app-section">
             <h2 class="h4 text-primary fw-bold mb-3" data-i18n="sec_dashboard">CSSD Live Dashboard & Alerts</h2>
-            <div class="alert alert-info" data-i18n="coming_next">Module ready for next build step.</div>
+            <div class="alert alert-success">Logged in successfully! Next we will build Instruments, Workflow, Sterilization, Staff, Dashboard & Reports.</div>
           </section>
 
           <section id="workflowSection" class="app-section d-none">
@@ -194,8 +198,8 @@
           <section id="resourcesSection" class="app-section d-none">
             <h2 class="h4 text-primary fw-bold mb-3" data-i18n="sec_resources">Machines, Consumables & Incidents</h2>
             <div class="d-flex gap-2 mb-3">
-              <button class="btn btn-outline-primary btn-lg" onclick="showSection('reportsSection')"><i class="bi bi-file-earmark-bar-graph me-1"></i><span data-i18n="sec_reports">Reports</span></button>
-              <button class="btn btn-primary btn-lg admin-only d-none" onclick="showSection('adminSection')"><i class="bi bi-gear-fill me-1"></i><span data-i18n="sec_admin">Admin Settings</span></button>
+              <button type="button" class="btn btn-outline-primary btn-lg" onclick="showSection('reportsSection')"><i class="bi bi-file-earmark-bar-graph me-1"></i><span data-i18n="sec_reports">Reports</span></button>
+              <button type="button" class="btn btn-primary btn-lg admin-only d-none" onclick="showSection('adminSection')"><i class="bi bi-gear-fill me-1"></i><span data-i18n="sec_admin">Admin Settings</span></button>
             </div>
             <div class="alert alert-info" data-i18n="coming_next">Module ready for next build step.</div>
           </section>
@@ -213,7 +217,6 @@
             </div>
             <div id="adminAlert" class="alert d-none"></div>
 
-            <!-- Admin Sub-Tabs -->
             <ul class="nav nav-pills mb-3 gap-2" id="adminTabs" role="tablist">
               <li class="nav-item">
                 <button class="nav-link active fw-semibold" data-bs-toggle="pill" data-bs-target="#tabInstTypes" type="button">
@@ -233,12 +236,12 @@
             </ul>
 
             <div class="tab-content">
-              <!-- TAB 1: INSTRUMENT TYPES & EDITABLE LIFESPAN LIMITS -->
+              <!-- TAB 1: INSTRUMENT TYPES -->
               <div class="tab-pane fade show active" id="tabInstTypes">
                 <div class="card border-0 shadow-sm mb-3">
                   <div class="card-header bg-white fw-bold text-primary">Add / Edit Instrument Type & Max-Use Limit</div>
                   <div class="card-body">
-                    <p class="small text-muted mb-3">Confirm maximum-use counts with your hospital's CSSD protocol and manufacturer IFU (Instructions for Use).</p>
+                    <p class="small text-muted mb-3">Confirm maximum-use counts with your hospital's CSSD protocol and manufacturer IFU.</p>
                     <input type="hidden" id="editTypeId">
                     <div class="row g-2">
                       <div class="col-md-4">
@@ -259,8 +262,8 @@
                       </div>
                     </div>
                     <div class="mt-3 d-flex gap-2">
-                      <button id="saveTypeBtn" class="btn btn-cssd-green btn-lg px-4">Save Instrument Type</button>
-                      <button id="cancelTypeBtn" class="btn btn-outline-secondary btn-lg d-none">Cancel Edit</button>
+                      <button id="saveTypeBtn" type="button" class="btn btn-cssd-green btn-lg px-4">Save Instrument Type</button>
+                      <button id="cancelTypeBtn" type="button" class="btn btn-outline-secondary btn-lg d-none">Cancel Edit</button>
                     </div>
                   </div>
                 </div>
@@ -285,7 +288,7 @@
                 </div>
               </div>
 
-              <!-- TAB 2: EDITABLE INSPECTION CHECKLISTS -->
+              <!-- TAB 2: CHECKLISTS -->
               <div class="tab-pane fade" id="tabChecklists">
                 <div class="card border-0 shadow-sm mb-3">
                   <div class="card-header bg-white fw-bold text-primary">Add Checklist Question</div>
@@ -293,4 +296,64 @@
                     <div class="row g-2">
                       <div class="col-md-3">
                         <label class="form-label small fw-semibold">Process Stage *</label>
-                        <select id="chk
+                        <select id="chkStage" class="form-select form-select-lg">
+                          <option value="receiving">Receiving</option>
+                          <option value="decontamination">Decontamination</option>
+                          <option value="inspection" selected>Inspection & Checking</option>
+                          <option value="packing">Packing</option>
+                          <option value="sterilization">Sterilization</option>
+                          <option value="storage">Storage</option>
+                        </select>
+                      </div>
+                      <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Checklist Item / Criteria *</label>
+                        <input id="chkLabel" type="text" class="form-control form-control-lg" placeholder="e.g. Joint hinge moves smoothly without stiffness">
+                      </div>
+                      <div class="col-md-3">
+                        <label class="form-label small fw-semibold">Display Order</label>
+                        <input id="chkOrder" type="number" min="1" value="1" class="form-control form-control-lg">
+                      </div>
+                    </div>
+                    <button id="addChecklistBtn" type="button" class="btn btn-cssd-green btn-lg px-4 mt-3">Add Checklist Item</button>
+                  </div>
+                </div>
+
+                <div class="card border-0 shadow-sm">
+                  <div class="card-body table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                      <thead class="table-light">
+                        <tr>
+                          <th>Stage</th>
+                          <th>Order</th>
+                          <th>Checklist Criteria</th>
+                          <th>Status</th>
+                          <th class="text-end">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody id="checklistsTableBody">
+                        <tr><td colspan="5" class="text-center text-muted py-3">Loading...</td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+
+              <!-- TAB 3: SHIFTS -->
+              <div class="tab-pane fade" id="tabShifts">
+                <div class="card border-0 shadow-sm mb-3">
+                  <div class="card-header bg-white fw-bold text-primary">Add / Edit Work Shift</div>
+                  <div class="card-body">
+                    <p class="small text-muted mb-3">Configure shift timings in accordance with your hospital's labour rules.</p>
+                    <input type="hidden" id="editShiftId">
+                    <div class="row g-2">
+                      <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Shift Name *</label>
+                        <input id="shiftName" type="text" class="form-control form-control-lg" placeholder="e.g. Morning Shift">
+                      </div>
+                      <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Start Time *</label>
+                        <input id="shiftStart" type="time" class="form-control form-control-lg">
+                      </div>
+                      <div class="col-md-4">
+                        <label class="form-label small fw-semibold">End Time *</label>
+                        <input id="shiftEnd" type="time" class="form-control form-control-lg">
