@@ -26,4 +26,4 @@ window.LANG_EN = {
   sec_admin: "Admin Master Settings",
   sec_reports: "Reports & Export (CSV / PDF)",
   coming_next: "Module ready for next build step."
-};
+}

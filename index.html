@@ -111,7 +111,6 @@
           </select>
         </div>
 
-        <!-- Connection status indicator -->
         <div id="connStatus" class="small text-muted mb-2">Checking connection...</div>
         <div id="loginError" class="alert alert-danger d-none"></div>
 
@@ -357,3 +356,58 @@
                       <div class="col-md-4">
                         <label class="form-label small fw-semibold">End Time *</label>
                         <input id="shiftEnd" type="time" class="form-control form-control-lg">
+                      </div>
+                    </div>
+                    <div class="mt-3 d-flex gap-2">
+                      <button id="saveShiftBtn" type="button" class="btn btn-cssd-green btn-lg px-4">Save Shift</button>
+                      <button id="cancelShiftBtn" type="button" class="btn btn-outline-secondary btn-lg d-none">Cancel Edit</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="card border-0 shadow-sm">
+                  <div class="card-body table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                      <thead class="table-light">
+                        <tr>
+                          <th>Shift Name</th>
+                          <th>Start Time</th>
+                          <th>End Time</th>
+                          <th>Status</th>
+                          <th class="text-end">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody id="shiftsTableBody">
+                        <tr><td colspan="5" class="text-center text-muted py-3">Loading...</td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav class="bottom-nav shadow-lg">
+      <button type="button" class="active" data-section="dashboardSection"><i class="bi bi-speedometer2"></i><span data-i18n="nav_dashboard">Dashboard</span></button>
+      <button type="button" data-section="workflowSection"><i class="bi bi-arrow-repeat"></i><span data-i18n="nav_workflow">Process</span></button>
+      <button type="button" data-section="instrumentsSection"><i class="bi bi-tools"></i><span data-i18n="nav_instruments">Instruments</span></button>
+      <button type="button" data-section="sterilizationSection"><i class="bi bi-thermometer-high"></i><span data-i18n="nav_sterilization">Sterilize</span></button>
+      <button type="button" data-section="staffSection"><i class="bi bi-person-badge"></i><span data-i18n="nav_staff">Staff</span></button>
+      <button type="button" data-section="resourcesSection"><i class="bi bi-grid"></i><span data-i18n="nav_more">More</span></button>
+    </nav>
+  </div>
+
+  <!-- Scripts -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./lang/en.js"></script>
+  <script src="./lang/ta.js"></script>
+  <script src="./lang/hi.js"></script>
+  <script src="./js/config.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>
