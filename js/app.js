@@ -33,6 +33,18 @@ let currentUser = null;
 let currentProfile = null;
 let currentLang = localStorage.getItem("cssd_lang") || "en";
 let cachedInstruments = [];
+let cachedSets = [];
+let currentWfStageFilter = "all";
+
+const STAGE_FLOW = [
+  "receiving",
+  "decontamination",
+  "inspection",
+  "packing",
+  "sterilization",
+  "storage",
+  "issued"
+];
 
 const LANGUAGES = {
   en: window.LANG_EN || {},
@@ -88,6 +100,10 @@ function showSection(sectionId) {
     loadAdminMasterData();
   } else if (sectionId === "instrumentsSection") {
     loadInstrumentsModule();
+  } else if (sectionId === "workflowSection") {
+    loadWorkflowModule();
+  } else if (sectionId === "sterilizationSection") {
+    loadSterilizationModule();
   }
 }
 
@@ -201,13 +217,14 @@ document.getElementById("globalBarcodeBtn").addEventListener("click", async () =
 
   const [setRes, instRes] = await Promise.all([
     db.from("instrument_sets").select("id, barcode, set_name, current_stage, priority").eq("barcode", code).maybeSingle(),
-    db.from("instruments").select("id, barcode, name, status, use_count, max_use_override").eq("barcode", code).maybeSingle()
+    db.from("instruments").select("id, barcode, name, status, use_count").eq("barcode", code).maybeSingle()
   ]);
 
   if (setRes.data) {
     const s = setRes.data;
-    box.innerHTML = `<div class="alert alert-success py-2 mb-0">
-      <strong>Set Found:</strong> ${esc(s.set_name)} (${esc(s.barcode)}) — Stage: <span class="badge bg-primary">${esc(s.current_stage)}</span> | Priority: <span class="badge bg-warning text-dark">${esc(s.priority)}</span>
+    box.innerHTML = `<div class="alert alert-success py-2 mb-0 d-flex justify-content-between align-items-center">
+      <span><strong>Set Found:</strong> ${esc(s.set_name)} (${esc(s.barcode)}) — Stage: <span class="badge bg-primary text-uppercase">${esc(s.current_stage)}</span> | Priority: <span class="badge bg-warning text-dark">${esc(s.priority)}</span></span>
+      <button type="button" class="btn btn-sm btn-primary" onclick="showSection('workflowSection')">Open Queue</button>
     </div>`;
   } else if (instRes.data) {
     const i = instRes.data;
@@ -219,6 +236,434 @@ document.getElementById("globalBarcodeBtn").addEventListener("click", async () =
     box.innerHTML = `<div class="alert alert-warning py-2 mb-0">No set or instrument found with barcode <strong>${esc(code)}</strong>.</div>`;
   }
 });
+
+// =====================================================================
+// STEP 6: STERILIZATION CYCLES, BI/CI INDICATORS & RECALL MANAGEMENT
+// =====================================================================
+
+function showSterilAlert(msg, type = "success") {
+  const el = document.getElementById("sterilAlert");
+  if (!el) return;
+  el.className = `alert alert-${type}`;
+  el.textContent = msg;
+  el.classList.remove("d-none");
+  setTimeout(() => el.classList.add("d-none"), 4500);
+}
+
+window.generateLoadCode = function() {
+  const stamp = Date.now().toString().slice(-5);
+  document.getElementById("sterilLoadCode").value = `LOAD-${stamp}`;
+};
+
+window.loadSterilizationModule = async function() {
+  await Promise.all([populateSterilSetsDropdown(), fetchSterilizationCycles()]);
+};
+
+async function populateSterilSetsDropdown() {
+  const sel = document.getElementById("sterilSetsSelect");
+  if (!sel) return;
+  const { data } = await db
+    .from("instrument_sets")
+    .select("id, barcode, set_name, current_stage")
+    .in("current_stage", ["packing", "sterilization"])
+    .order("set_name");
+
+  if (!data || !data.length) {
+    sel.innerHTML = `<option disabled>No sets currently in Packing or Sterilization stage</option>`;
+    return;
+  }
+  sel.innerHTML = data.map(s =>
+    `<option value="${s.id}">${esc(s.set_name)} (${esc(s.barcode)}) [${esc(s.current_stage)}]</option>`
+  ).join("");
+}
+
+async function fetchSterilizationCycles() {
+  const tbody = document.getElementById("sterilTableBody");
+  if (!tbody) return;
+
+  const { data, error } = await db
+    .from("sterilization_cycles")
+    .select("*")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    tbody.innerHTML = `<tr><td colspan="5" class="text-danger">${esc(error.message)}</td></tr>`;
+    return;
+  }
+  if (!data || !data.length) {
+    tbody.innerHTML = `<tr><td colspan="5" class="text-center text-muted py-3">No sterilization cycles logged yet.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = data.map(c => {
+    const bdBadge = c.bowie_dick_result === "fail" ? "bg-danger" : (c.bowie_dick_result === "pass" ? "bg-success" : "bg-secondary");
+    const ciBadge = c.ci_result === "fail" ? "bg-danger" : "bg-success";
+    const biBadge = c.bi_result === "fail" ? "bg-danger" : (c.bi_result === "pass" ? "bg-success" : "bg-warning text-dark");
+
+    const isRecalled = c.status === "recalled" || c.bi_result === "fail" || c.ci_result === "fail";
+    const isReleased = c.status === "released";
+
+    let statusBadge = `<span class="badge bg-warning text-dark">HOLD / INCUBATING</span>`;
+    if (isRecalled) statusBadge = `<span class="badge bg-danger">RECALLED / QUARANTINED</span>`;
+    else if (isReleased) statusBadge = `<span class="badge bg-success">RELEASED TO STORAGE</span>`;
+
+    const setLabels = Array.isArray(c.set_names) && c.set_names.length
+      ? c.set_names.map(n => esc(n)).join(", ")
+      : "No linked sets";
+
+    return `
+      <tr class="${isRecalled ? "table-danger" : ""}">
+        <td>
+          <div class="fw-bold text-primary">${esc(c.load_code)}</div>
+          <div class="small text-muted">${esc(c.machine_name)}</div>
+        </td>
+        <td>
+          <div class="small fw-semibold">${esc(c.cycle_params || "Standard cycle")}</div>
+          <div class="small text-muted">Sets: ${setLabels}</div>
+        </td>
+        <td>
+          <span class="badge ${bdBadge}">BD: ${esc((c.bowie_dick_result || "na").toUpperCase())}</span>
+          <span class="badge ${ciBadge}">CI: ${esc((c.ci_result || "pass").toUpperCase())}</span>
+          <span class="badge ${biBadge}">BI: ${esc((c.bi_result || "pending").toUpperCase())}</span>
+        </td>
+        <td>${statusBadge}</td>
+        <td class="text-end">
+          <div class="btn-group btn-group-sm">
+            <button type="button" class="btn btn-outline-success" onclick="releaseSterilCycle('${c.id}')" ${isReleased || isRecalled ? "disabled" : ""}>
+              BI Pass & Release
+            </button>
+            <button type="button" class="btn btn-outline-danger" onclick="recallSterilCycle('${c.id}')" ${isRecalled ? "disabled" : ""}>
+              Recall Load
+            </button>
+          </div>
+        </td>
+      </tr>
+    `;
+  }).join("");
+}
+
+const saveCycleBtn = document.getElementById("saveCycleBtn");
+if (saveCycleBtn) {
+  saveCycleBtn.addEventListener("click", async () => {
+    const load_code = document.getElementById("sterilLoadCode").value.trim();
+    const machine_name = document.getElementById("sterilMachine").value.trim();
+    const cycle_params = document.getElementById("sterilParams").value.trim() || null;
+    const bowie_dick_result = document.getElementById("sterilBowieDick").value;
+    const ci_result = document.getElementById("sterilCI").value;
+    const bi_result = document.getElementById("sterilBI").value;
+
+    const sel = document.getElementById("sterilSetsSelect");
+    const selectedOptions = Array.from(sel.selectedOptions);
+    const set_ids = selectedOptions.map(o => o.value);
+    const set_names = selectedOptions.map(o => o.textContent);
+
+    if (!load_code || !machine_name) {
+      return showSterilAlert("Load Code and Sterilizer / Method are required.", "warning");
+    }
+
+    const failed = bowie_dick_result === "fail" || ci_result === "fail" || bi_result === "fail";
+    const status = failed ? "recalled" : (bi_result === "pass" ? "released" : "pending");
+
+    const { data: cycle, error } = await db
+      .from("sterilization_cycles")
+      .insert({
+        load_code,
+        machine_name,
+        cycle_params,
+        bowie_dick_result,
+        ci_result,
+        bi_result,
+        set_ids,
+        set_names,
+        status,
+        operator_id: currentUser ? currentUser.id : null
+      })
+      .select()
+      .single();
+
+    if (error) return showSterilAlert(error.message, "danger");
+
+    // Update linked sets based on result
+    if (set_ids.length) {
+      if (status === "released") {
+        await db.from("instrument_sets").update({ current_stage: "storage" }).in("id", set_ids);
+      } else if (status === "recalled") {
+        await db.from("instrument_sets").update({ current_stage: "receiving" }).in("id", set_ids);
+      } else {
+        await db.from("instrument_sets").update({ current_stage: "sterilization" }).in("id", set_ids);
+      }
+    }
+
+    document.getElementById("sterilLoadCode").value = "";
+    document.getElementById("sterilMachine").value = "";
+    document.getElementById("sterilParams").value = "";
+    showSterilAlert(
+      failed
+        ? "ALERT: Indicator failed — load marked RECALLED and sets returned to Receiving!"
+        : "Sterilization cycle recorded.",
+      failed ? "danger" : "success"
+    );
+    loadSterilizationModule();
+  });
+}
+
+window.releaseSterilCycle = async function(cycleId) {
+  const { data: cycle, error } = await db
+    .from("sterilization_cycles")
+    .update({ bi_result: "pass", status: "released" })
+    .eq("id", cycleId)
+    .select()
+    .single();
+
+  if (error) return showSterilAlert(error.message, "danger");
+
+  if (cycle && Array.isArray(cycle.set_ids) && cycle.set_ids.length) {
+    await db.from("instrument_sets").update({ current_stage: "storage" }).in("id", cycle.set_ids);
+  }
+
+  showSterilAlert("BI confirmed PASS — load released to Sterile Storage!");
+  loadSterilizationModule();
+};
+
+window.recallSterilCycle = async function(cycleId) {
+  if (!confirm("Trigger RECALL on this sterilization load? All linked sets will be quarantined and returned to Receiving.")) {
+    return;
+  }
+
+  const { data: cycle, error } = await db
+    .from("sterilization_cycles")
+    .update({ bi_result: "fail", status: "recalled" })
+    .eq("id", cycleId)
+    .select()
+    .single();
+
+  if (error) return showSterilAlert(error.message, "danger");
+
+  if (cycle && Array.isArray(cycle.set_ids) && cycle.set_ids.length) {
+    await db.from("instrument_sets").update({ current_stage: "receiving" }).in("id", cycle.set_ids);
+  }
+
+  showSterilAlert("RECALL ISSUED: Load quarantined and linked sets returned to Receiving.", "danger");
+  loadSterilizationModule();
+};
+
+// =====================================================================
+// STEP 5: PROCESS QUEUE, STAGE TRANSITIONS & INSPECTION CHECKLISTS
+// =====================================================================
+
+function showWfAlert(msg, type = "success") {
+  const el = document.getElementById("wfAlert");
+  if (!el) return;
+  el.className = `alert alert-${type}`;
+  el.textContent = msg;
+  el.classList.remove("d-none");
+  setTimeout(() => el.classList.add("d-none"), 4000);
+}
+
+window.generateSetBarcode = function() {
+  const stamp = Date.now().toString().slice(-6);
+  document.getElementById("wfSetBarcode").value = `SET-${stamp}`;
+};
+
+window.loadWorkflowModule = async function() {
+  const tbody = document.getElementById("workflowTableBody");
+  if (!tbody) return;
+
+  const { data, error } = await db
+    .from("instrument_sets")
+    .select("*")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    tbody.innerHTML = `<tr><td colspan="5" class="text-danger">${esc(error.message)}</td></tr>`;
+    return;
+  }
+  cachedSets = data || [];
+  renderWorkflowTable();
+};
+
+window.setWfStageFilter = function(stage, btnEl) {
+  currentWfStageFilter = stage;
+  document.querySelectorAll(".wf-stage-filter").forEach(b => {
+    b.classList.remove("btn-primary", "active");
+    b.classList.add("btn-outline-primary");
+  });
+  if (btnEl) {
+    btnEl.classList.remove("btn-outline-primary");
+    btnEl.classList.add("btn-primary", "active");
+  }
+  renderWorkflowTable();
+};
+
+window.renderWorkflowTable = function() {
+  const tbody = document.getElementById("workflowTableBody");
+  if (!tbody) return;
+
+  const filtered = cachedSets.filter(s => {
+    if (currentWfStageFilter === "all") return s.current_stage !== "issued";
+    return s.current_stage === currentWfStageFilter;
+  });
+
+  if (!filtered.length) {
+    tbody.innerHTML = `<tr><td colspan="5" class="text-center text-muted py-3">No sets in this stage.</td></tr>`;
+    return;
+  }
+
+  const prioColors = {
+    normal: "bg-secondary",
+    urgent: "bg-warning text-dark",
+    emergency: "bg-danger"
+  };
+
+  tbody.innerHTML = filtered.map(s => {
+    const idx = STAGE_FLOW.indexOf(s.current_stage);
+    const nextStage = idx >= 0 && idx < STAGE_FLOW.length - 1 ? STAGE_FLOW[idx + 1] : null;
+
+    let actionHtml = `<button type="button" class="btn btn-sm btn-outline-primary" onclick="openStageVerify('${s.id}', '${esc(s.set_name)}', 'issued', 'receiving')">Return to Receiving</button>`;
+    if (nextStage) {
+      actionHtml = `<button type="button" class="btn btn-sm btn-cssd-green fw-semibold" onclick="openStageVerify('${s.id}', '${esc(s.set_name)}', '${s.current_stage}', '${nextStage}')">
+        Move to ${nextStage.toUpperCase()} <i class="bi bi-arrow-right ms-1"></i>
+      </button>`;
+    }
+
+    return `
+      <tr>
+        <td class="fw-bold text-primary">${esc(s.barcode)}</td>
+        <td>
+          <div class="fw-semibold">${esc(s.set_name)}</div>
+          <div class="small text-muted">Dept: ${esc(s.department || "General")}</div>
+        </td>
+        <td><span class="badge ${prioColors[s.priority] || "bg-secondary"} text-uppercase">${esc(s.priority || "normal")}</span></td>
+        <td><span class="badge bg-primary text-uppercase">${esc(s.current_stage)}</span></td>
+        <td class="text-end">${actionHtml}</td>
+      </tr>
+    `;
+  }).join("");
+};
+
+const createSetBtn = document.getElementById("createSetBtn");
+if (createSetBtn) {
+  createSetBtn.addEventListener("click", async () => {
+    const barcode = document.getElementById("wfSetBarcode").value.trim();
+    const set_name = document.getElementById("wfSetName").value.trim();
+    const department = document.getElementById("wfDepartment").value.trim() || null;
+    const priority = document.getElementById("wfPriority").value;
+
+    if (!barcode || !set_name) {
+      return showWfAlert("Set Barcode and Set Name are required.", "warning");
+    }
+
+    const { data: newSet, error } = await db
+      .from("instrument_sets")
+      .insert({
+        barcode,
+        set_name,
+        department,
+        priority,
+        current_stage: "receiving"
+      })
+      .select()
+      .single();
+
+    if (error) return showWfAlert(error.message, "danger");
+
+    if (newSet && currentUser) {
+      await db.from("set_stage_logs").insert({
+        set_id: newSet.id,
+        from_stage: null,
+        to_stage: "receiving",
+        performed_by: currentUser.id,
+        notes: "Set received into CSSD"
+      });
+    }
+
+    document.getElementById("wfSetBarcode").value = "";
+    document.getElementById("wfSetName").value = "";
+    document.getElementById("wfDepartment").value = "";
+    showWfAlert("Surgical set added to Receiving queue.");
+    loadWorkflowModule();
+  });
+}
+
+window.openStageVerify = async function(setId, setName, fromStage, toStage) {
+  const card = document.getElementById("stageVerifyCard");
+  const titleEl = document.getElementById("verifyCardTitle");
+  const itemsEl = document.getElementById("verifyChecklistItems");
+
+  document.getElementById("verifySetId").value = setId;
+  document.getElementById("verifyFromStage").value = fromStage;
+  document.getElementById("verifyToStage").value = toStage;
+  document.getElementById("verifyNotes").value = "";
+
+  titleEl.textContent = `${setName}: ${fromStage.toUpperCase()} → ${toStage.toUpperCase()}`;
+  itemsEl.innerHTML = `<div class="text-muted small">Loading checklist for ${esc(toStage)}...</div>`;
+  card.classList.remove("d-none");
+  card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+
+  const { data: checks } = await db
+    .from("checklist_templates")
+    .select("*")
+    .eq("stage_name", toStage)
+    .eq("is_active", true)
+    .order("sort_order");
+
+  if (!checks || !checks.length) {
+    itemsEl.innerHTML = `<div class="small text-muted">No mandatory checklist items configured for <strong>${esc(toStage)}</strong> (Admins can add items in Admin Settings).</div>`;
+  } else {
+    itemsEl.innerHTML = `<div class="fw-semibold small mb-2 text-primary">Mandatory Stage Checklist:</div>` +
+      checks.map(c => `
+        <div class="form-check mb-2">
+          <input class="form-check-input wf-chk-box" type="checkbox" id="wfChk_${c.id}" data-label="${esc(c.item_label)}">
+          <label class="form-check-label" for="wfChk_${c.id}">${esc(c.item_label)}</label>
+        </div>
+      `).join("");
+  }
+};
+
+window.closeVerifyCard = function() {
+  document.getElementById("stageVerifyCard").classList.add("d-none");
+};
+
+const confirmStageBtn = document.getElementById("confirmStageBtn");
+if (confirmStageBtn) {
+  confirmStageBtn.addEventListener("click", async () => {
+    const boxes = Array.from(document.querySelectorAll(".wf-chk-box"));
+    const unchecked = boxes.filter(b => !b.checked);
+    if (unchecked.length > 0) {
+      return showWfAlert("Please complete all mandatory checklist items before advancing the stage.", "warning");
+    }
+
+    const setId = document.getElementById("verifySetId").value;
+    const fromStage = document.getElementById("verifyFromStage").value;
+    const toStage = document.getElementById("verifyToStage").value;
+    const notes = document.getElementById("verifyNotes").value.trim() || null;
+
+    const checklistSnapshot = boxes.map(b => ({
+      item: b.getAttribute("data-label"),
+      checked: true
+    }));
+
+    const { error: updErr } = await db
+      .from("instrument_sets")
+      .update({ current_stage: toStage })
+      .eq("id", setId);
+
+    if (updErr) return showWfAlert(updErr.message, "danger");
+
+    await db.from("set_stage_logs").insert({
+      set_id: setId,
+      from_stage: fromStage,
+      to_stage: toStage,
+      performed_by: currentUser ? currentUser.id : null,
+      checklist_results: checklistSnapshot,
+      notes
+    });
+
+    closeVerifyCard();
+    showWfAlert(`Set advanced to ${toStage.toUpperCase()}!`);
+    loadWorkflowModule();
+  });
+}
 
 // =====================================================================
 // STEP 4: INDIVIDUAL INSTRUMENTS & LIFESPAN MANAGEMENT

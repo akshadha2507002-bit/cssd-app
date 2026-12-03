@@ -171,13 +171,106 @@
           <!-- Dashboard Section -->
           <section id="dashboardSection" class="app-section">
             <h2 class="h4 text-primary fw-bold mb-3" data-i18n="sec_dashboard">CSSD Live Dashboard & Alerts</h2>
-            <div class="alert alert-success">Logged in successfully! Use the menu to manage Instruments and Admin Settings.</div>
+            <div class="alert alert-success">Logged in successfully! Use the menu to manage Process Queue, Instruments, Sterilization, and Admin Settings.</div>
           </section>
 
-          <!-- Workflow Section -->
+          <!-- STEP 5: PROCESS QUEUE, STAGE TRANSITIONS & CHECKLISTS -->
           <section id="workflowSection" class="app-section d-none">
-            <h2 class="h4 text-primary fw-bold mb-3" data-i18n="sec_workflow">Process Queue & Stages</h2>
-            <div class="alert alert-info" data-i18n="coming_next">Module ready for next build step.</div>
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+              <h2 class="h4 text-primary fw-bold mb-0" data-i18n="sec_workflow">Process Queue & Stages</h2>
+              <button type="button" class="btn btn-outline-primary btn-sm" onclick="loadWorkflowModule()">
+                <i class="bi bi-arrow-clockwise me-1"></i>Refresh Queue
+              </button>
+            </div>
+            <div id="wfAlert" class="alert d-none"></div>
+
+            <!-- Receive / Register Surgical Set -->
+            <div class="card border-0 shadow-sm mb-3">
+              <div class="card-header bg-white fw-bold text-primary">Receive / Register Surgical Set</div>
+              <div class="card-body">
+                <div class="row g-2">
+                  <div class="col-md-3">
+                    <label class="form-label small fw-semibold">Set Barcode *</label>
+                    <div class="input-group input-group-lg">
+                      <input id="wfSetBarcode" type="text" class="form-control" placeholder="e.g. SET-101">
+                      <button type="button" class="btn btn-outline-secondary" onclick="generateSetBarcode()">Auto</button>
+                    </div>
+                  </div>
+                  <div class="col-md-4">
+                    <label class="form-label small fw-semibold">Set / Tray Name *</label>
+                    <input id="wfSetName" type="text" class="form-control form-control-lg" placeholder="e.g. Minor Laparotomy Set">
+                  </div>
+                  <div class="col-md-2">
+                    <label class="form-label small fw-semibold">Department / OT</label>
+                    <input id="wfDepartment" type="text" class="form-control form-control-lg" placeholder="e.g. OT-2">
+                  </div>
+                  <div class="col-md-3">
+                    <label class="form-label small fw-semibold">Priority</label>
+                    <select id="wfPriority" class="form-select form-select-lg">
+                      <option value="normal" selected>Normal</option>
+                      <option value="urgent">Urgent</option>
+                      <option value="emergency">Emergency (STAT)</option>
+                    </select>
+                  </div>
+                </div>
+                <button id="createSetBtn" type="button" class="btn btn-cssd-green btn-lg px-4 mt-3 fw-semibold">
+                  <i class="bi bi-plus-circle me-1"></i>Add Set to Receiving Queue
+                </button>
+              </div>
+            </div>
+
+            <!-- Stage Verification & Checklist Panel -->
+            <div id="stageVerifyCard" class="card border-primary shadow-sm mb-3 d-none">
+              <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                <span class="fw-bold" id="verifyCardTitle">Verify Stage & Checklist</span>
+                <button type="button" class="btn btn-sm btn-light" onclick="closeVerifyCard()">Cancel</button>
+              </div>
+              <div class="card-body">
+                <input type="hidden" id="verifySetId">
+                <input type="hidden" id="verifyFromStage">
+                <input type="hidden" id="verifyToStage">
+                <div id="verifyChecklistItems" class="mb-3"></div>
+                <div class="mb-3">
+                  <label class="form-label small fw-semibold">Stage Notes / Remarks (Optional)</label>
+                  <input id="verifyNotes" type="text" class="form-control" placeholder="e.g. Ultrasonic wash complete, all instruments intact">
+                </div>
+                <button id="confirmStageBtn" type="button" class="btn btn-cssd-green btn-lg fw-semibold">
+                  <i class="bi bi-check2-circle me-1"></i>Confirm & Advance Stage
+                </button>
+              </div>
+            </div>
+
+            <!-- Stage Filter Pills -->
+            <div class="d-flex flex-wrap gap-2 mb-3">
+              <button type="button" class="btn btn-sm btn-primary wf-stage-filter active" data-stage="all" onclick="setWfStageFilter('all', this)">All Active</button>
+              <button type="button" class="btn btn-sm btn-outline-primary wf-stage-filter" data-stage="receiving" onclick="setWfStageFilter('receiving', this)">1. Receiving</button>
+              <button type="button" class="btn btn-sm btn-outline-primary wf-stage-filter" data-stage="decontamination" onclick="setWfStageFilter('decontamination', this)">2. Decontamination</button>
+              <button type="button" class="btn btn-sm btn-outline-primary wf-stage-filter" data-stage="inspection" onclick="setWfStageFilter('inspection', this)">3. Inspection</button>
+              <button type="button" class="btn btn-sm btn-outline-primary wf-stage-filter" data-stage="packing" onclick="setWfStageFilter('packing', this)">4. Packing</button>
+              <button type="button" class="btn btn-sm btn-outline-primary wf-stage-filter" data-stage="sterilization" onclick="setWfStageFilter('sterilization', this)">5. Sterilization</button>
+              <button type="button" class="btn btn-sm btn-outline-primary wf-stage-filter" data-stage="storage" onclick="setWfStageFilter('storage', this)">6. Sterile Storage</button>
+              <button type="button" class="btn btn-sm btn-outline-secondary wf-stage-filter" data-stage="issued" onclick="setWfStageFilter('issued', this)">Issued to OT</button>
+            </div>
+
+            <!-- Process Queue Table -->
+            <div class="card border-0 shadow-sm">
+              <div class="card-body table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                  <thead class="table-light">
+                    <tr>
+                      <th>Set Barcode</th>
+                      <th>Set Name & Dept</th>
+                      <th>Priority</th>
+                      <th>Current Stage</th>
+                      <th class="text-end">Next Action</th>
+                    </tr>
+                  </thead>
+                  <tbody id="workflowTableBody">
+                    <tr><td colspan="5" class="text-center text-muted py-3">Loading process queue...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
           </section>
 
           <!-- STEP 4: INDIVIDUAL INSTRUMENTS & LIFESPAN TRACKING -->
@@ -288,10 +381,91 @@
             </div>
           </section>
 
-          <!-- Sterilization Section -->
+          <!-- STEP 6: STERILIZATION CYCLES, BI/CI TESTS & RECALLS -->
           <section id="sterilizationSection" class="app-section d-none">
-            <h2 class="h4 text-primary fw-bold mb-3" data-i18n="sec_sterilization">Sterilization, Tests & Recalls</h2>
-            <div class="alert alert-info" data-i18n="coming_next">Module ready for next build step.</div>
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+              <h2 class="h4 text-primary fw-bold mb-0" data-i18n="sec_sterilization">Sterilization, Tests & Recalls</h2>
+              <button type="button" class="btn btn-outline-primary btn-sm" onclick="loadSterilizationModule()">
+                <i class="bi bi-arrow-clockwise me-1"></i>Refresh Cycles
+              </button>
+            </div>
+            <div id="sterilAlert" class="alert d-none"></div>
+
+            <!-- Log New Sterilization Cycle -->
+            <div class="card border-0 shadow-sm mb-3">
+              <div class="card-header bg-white fw-bold text-primary">Log Sterilization Load & BI/CI Indicators</div>
+              <div class="card-body">
+                <div class="row g-2">
+                  <div class="col-md-3">
+                    <label class="form-label small fw-semibold">Load / Batch Code *</label>
+                    <div class="input-group input-group-lg">
+                      <input id="sterilLoadCode" type="text" class="form-control" placeholder="e.g. LOAD-01">
+                      <button type="button" class="btn btn-outline-secondary" onclick="generateLoadCode()">Auto</button>
+                    </div>
+                  </div>
+                  <div class="col-md-3">
+                    <label class="form-label small fw-semibold">Sterilizer / Method *</label>
+                    <input id="sterilMachine" type="text" class="form-control form-control-lg" placeholder="e.g. Autoclave-1 (Steam)">
+                  </div>
+                  <div class="col-md-3">
+                    <label class="form-label small fw-semibold">Cycle Parameters</label>
+                    <input id="sterilParams" type="text" class="form-control form-control-lg" placeholder="e.g. 134°C / 2.1 bar / 4 min">
+                  </div>
+                  <div class="col-md-3">
+                    <label class="form-label small fw-semibold">Bowie-Dick / Leak Test</label>
+                    <select id="sterilBowieDick" class="form-select form-select-lg">
+                      <option value="pass" selected>Pass</option>
+                      <option value="fail">Fail</option>
+                      <option value="na">Not Applicable</option>
+                    </select>
+                  </div>
+                  <div class="col-md-3">
+                    <label class="form-label small fw-semibold">Chemical Indicator (CI)</label>
+                    <select id="sterilCI" class="form-select form-select-lg">
+                      <option value="pass" selected>Pass (Color Changed)</option>
+                      <option value="fail">Fail</option>
+                    </select>
+                  </div>
+                  <div class="col-md-3">
+                    <label class="form-label small fw-semibold">Biological Indicator (BI)</label>
+                    <select id="sterilBI" class="form-select form-select-lg">
+                      <option value="pending" selected>Incubating (Pending)</option>
+                      <option value="pass">Pass (Negative)</option>
+                      <option value="fail">Fail (Positive — Recall)</option>
+                    </select>
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label small fw-semibold">Sets Included in Load (Optional)</label>
+                    <select id="sterilSetsSelect" class="form-select" multiple size="2">
+                    </select>
+                    <div class="form-text">Hold Ctrl (or tap multiple) to select sets in Packing/Sterilization queue.</div>
+                  </div>
+                </div>
+                <button id="saveCycleBtn" type="button" class="btn btn-cssd-green btn-lg px-4 mt-3 fw-semibold">
+                  <i class="bi bi-thermometer-high me-1"></i>Record Sterilization Cycle
+                </button>
+              </div>
+            </div>
+
+            <!-- Sterilization Cycles & Recall Table -->
+            <div class="card border-0 shadow-sm">
+              <div class="card-body table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                  <thead class="table-light">
+                    <tr>
+                      <th>Load Code & Machine</th>
+                      <th>Parameters & Sets</th>
+                      <th>Indicators (BD / CI / BI)</th>
+                      <th>Load Status</th>
+                      <th class="text-end">Release / Recall Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="sterilTableBody">
+                    <tr><td colspan="5" class="text-center text-muted py-3">Loading sterilization cycles...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
           </section>
 
           <!-- Staff Section -->
