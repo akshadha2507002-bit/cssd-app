@@ -96,7 +96,9 @@ function showSection(sectionId) {
     btn.classList.toggle("active", btn.getAttribute("data-section") === sectionId);
   });
 
-  if (sectionId === "adminSection" && currentProfile && currentProfile.role === "admin") {
+  if (sectionId === "dashboardSection") {
+    loadDashboardModule();
+  } else if (sectionId === "adminSection" && currentProfile && currentProfile.role === "admin") {
     loadAdminMasterData();
   } else if (sectionId === "instrumentsSection") {
     loadInstrumentsModule();
@@ -104,6 +106,12 @@ function showSection(sectionId) {
     loadWorkflowModule();
   } else if (sectionId === "sterilizationSection") {
     loadSterilizationModule();
+  } else if (sectionId === "staffSection") {
+    loadStaffModule();
+  } else if (sectionId === "resourcesSection") {
+    loadResourcesModule();
+  } else if (sectionId === "reportsSection") {
+    loadReportsModule();
   }
 }
 
@@ -238,6 +246,252 @@ document.getElementById("globalBarcodeBtn").addEventListener("click", async () =
 });
 
 // =====================================================================
+// STEP 7: LIVE DASHBOARD, STAFF, RESOURCES & REPORTS
+// =====================================================================
+
+window.loadDashboardModule = async function() {
+  if (!db) return;
+  const [setsRes, instRes, cyclesRes] = await Promise.all([
+    db.from("instrument_sets").select("id, barcode, set_name, current_stage, priority, department"),
+    db.from("instruments").select("id, barcode, name, use_count, max_use_override, status, instrument_types(max_use_limit, warning_threshold)"),
+    db.from("sterilization_cycles").select("id, load_code, machine_name, status, bi_result, ci_result")
+  ]);
+
+  const sets = setsRes.data || [];
+  const insts = instRes.data || [];
+  const cycles = cyclesRes.data || [];
+
+  const inPipeline = sets.filter(s => s.current_stage !== "storage" && s.current_stage !== "issued").length;
+  const inStorage = sets.filter(s => s.current_stage === "storage").length;
+  const recalled = cycles.filter(c => c.status === "recalled" || c.bi_result === "fail" || c.ci_result === "fail").length;
+
+  const nearLimitInsts = insts.filter(item => {
+    if (item.status === "retired") return false;
+    const maxLimit = item.max_use_override ?? item.instrument_types?.max_use_limit ?? null;
+    const warnAt = item.instrument_types?.warning_threshold ?? (maxLimit ? Math.floor(maxLimit * 0.8) : null);
+    return maxLimit !== null && (item.use_count >= maxLimit || (warnAt !== null && item.use_count >= warnAt));
+  });
+
+  document.getElementById("kpiPipeline").textContent = inPipeline;
+  document.getElementById("kpiReady").textContent = inStorage;
+  document.getElementById("kpiNearLimit").textContent = nearLimitInsts.length;
+  document.getElementById("kpiRecalled").textContent = recalled;
+
+  const alertsEl = document.getElementById("dashboardAlertsBody");
+  const alertRows = [];
+
+  if (recalled > 0) {
+    alertRows.push(`<div class="alert alert-danger py-2 mb-2"><strong>Recall Alert:</strong> ${recalled} sterilization load(s) failed indicator verification and require quarantine check.</div>`);
+  }
+  if (nearLimitInsts.length > 0) {
+    alertRows.push(`<div class="alert alert-warning py-2 mb-2"><strong>Lifespan Alert:</strong> ${nearLimitInsts.length} instrument(s) are near or past their maximum-use threshold.</div>`);
+  }
+  const urgentSets = sets.filter(s => (s.priority === "urgent" || s.priority === "emergency") && s.current_stage !== "issued");
+  if (urgentSets.length > 0) {
+    alertRows.push(`<div class="alert alert-info py-2 mb-2"><strong>Priority Sets:</strong> ${urgentSets.map(u => `${esc(u.set_name)} (${esc(u.current_stage)})`).join(", ")}</div>`);
+  }
+  if (!alertRows.length) {
+    alertRows.push(`<div class="alert alert-success py-2 mb-0">All CSSD systems normal. No active recalls or overdue instruments.</div>`);
+  }
+  alertsEl.innerHTML = alertRows.join("");
+};
+
+// Staff Attendance
+window.loadStaffModule = async function() {
+  const shiftSel = document.getElementById("staffShiftSelect");
+  const tbody = document.getElementById("staffTableBody");
+  if (!shiftSel || !tbody) return;
+
+  const [shiftsRes, attRes] = await Promise.all([
+    db.from("shifts").select("name, start_time, end_time").eq("is_active", true).order("start_time"),
+    db.from("staff_attendance").select("*").order("clock_in", { ascending: false }).limit(25)
+  ]);
+
+  if (shiftsRes.data && shiftsRes.data.length) {
+    shiftSel.innerHTML = shiftsRes.data.map(s =>
+      `<option value="${esc(s.name)}">${esc(s.name)} (${esc(s.start_time)} - ${esc(s.end_time)})</option>`
+    ).join("");
+  }
+
+  const rows = attRes.data || [];
+  if (!rows.length) {
+    tbody.innerHTML = `<tr><td colspan="5" class="text-center text-muted py-3">No attendance logs yet.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = rows.map(r => `
+    <tr>
+      <td class="fw-semibold">${esc(r.staff_name)}</td>
+      <td>${esc(r.shift_name || "-")}${r.notes ? ` <span class="text-muted small">(${esc(r.notes)})</span>` : ""}</td>
+      <td>${new Date(r.clock_in).toLocaleString()}</td>
+      <td>${r.clock_out ? new Date(r.clock_out).toLocaleString() : '<span class="badge bg-success">On Duty</span>'}</td>
+      <td class="text-end">
+        ${!r.clock_out ? `<button type="button" class="btn btn-sm btn-outline-danger" onclick="clockOutStaff(${r.id})">Clock Out</button>` : "-"}
+      </td>
+    </tr>
+  `).join("");
+};
+
+const clockInBtn = document.getElementById("clockInBtn");
+if (clockInBtn) {
+  clockInBtn.addEventListener("click", async () => {
+    const shift_name = document.getElementById("staffShiftSelect").value;
+    const notes = document.getElementById("staffDutyNote").value.trim() || null;
+    const staff_name = (currentProfile && currentProfile.full_name) || (currentUser && currentUser.email) || "Staff";
+
+    const { error } = await db.from("staff_attendance").insert({
+      staff_id: currentUser ? currentUser.id : null,
+      staff_name,
+      shift_name,
+      notes
+    });
+
+    const el = document.getElementById("staffAlert");
+    if (error) {
+      el.className = "alert alert-danger";
+      el.textContent = error.message;
+      el.classList.remove("d-none");
+      return;
+    }
+    document.getElementById("staffDutyNote").value = "";
+    el.className = "alert alert-success";
+    el.textContent = "Clocked in successfully.";
+    el.classList.remove("d-none");
+    setTimeout(() => el.classList.add("d-none"), 3500);
+    loadStaffModule();
+  });
+}
+
+window.clockOutStaff = async function(id) {
+  await db.from("staff_attendance").update({ clock_out: new Date().toISOString() }).eq("id", id);
+  loadStaffModule();
+};
+
+// Resources (Machines, Consumables & Incidents)
+window.loadResourcesModule = async function() {
+  const tbody = document.getElementById("resourcesTableBody");
+  if (!tbody) return;
+
+  const { data, error } = await db.from("cssd_resources").select("*").order("created_at", { ascending: false });
+  if (error) {
+    tbody.innerHTML = `<tr><td colspan="5" class="text-danger">${esc(error.message)}</td></tr>`;
+    return;
+  }
+  if (!data || !data.length) {
+    tbody.innerHTML = `<tr><td colspan="5" class="text-center text-muted py-3">No equipment, consumable, or incident entries yet.</td></tr>`;
+    return;
+  }
+
+  const badgeMap = {
+    operational: "bg-success",
+    low_stock: "bg-warning text-dark",
+    out_of_service: "bg-danger"
+  };
+
+  tbody.innerHTML = data.map(r => `
+    <tr>
+      <td><span class="badge bg-primary text-uppercase">${esc(r.resource_type)}</span></td>
+      <td class="fw-semibold">${esc(r.title)}</td>
+      <td>${esc(r.detail || "-")}</td>
+      <td><span class="badge ${badgeMap[r.status] || "bg-secondary"} text-uppercase">${esc(r.status)}</span></td>
+      <td class="text-end">
+        <button type="button" class="btn btn-sm btn-outline-danger" onclick="deleteResourceRow(${r.id})">Delete</button>
+      </td>
+    </tr>
+  `).join("");
+};
+
+const addResourceBtn = document.getElementById("addResourceBtn");
+if (addResourceBtn) {
+  addResourceBtn.addEventListener("click", async () => {
+    const resource_type = document.getElementById("resType").value;
+    const title = document.getElementById("resTitle").value.trim();
+    const detail = document.getElementById("resDetail").value.trim() || null;
+    const status = document.getElementById("resStatus").value;
+
+    const el = document.getElementById("resAlert");
+    if (!title) {
+      el.className = "alert alert-warning";
+      el.textContent = "Title / Item Name is required.";
+      el.classList.remove("d-none");
+      return;
+    }
+
+    const { error } = await db.from("cssd_resources").insert({ resource_type, title, detail, status });
+    if (error) {
+      el.className = "alert alert-danger";
+      el.textContent = error.message;
+      el.classList.remove("d-none");
+      return;
+    }
+
+    document.getElementById("resTitle").value = "";
+    document.getElementById("resDetail").value = "";
+    el.className = "alert alert-success";
+    el.textContent = "Resource / incident entry saved.";
+    el.classList.remove("d-none");
+    setTimeout(() => el.classList.add("d-none"), 3500);
+    loadResourcesModule();
+  });
+}
+
+window.deleteResourceRow = async function(id) {
+  await db.from("cssd_resources").delete().eq("id", id);
+  loadResourcesModule();
+};
+
+// Reports & CSV Export
+window.loadReportsModule = async function() {
+  const tbody = document.getElementById("auditReportTableBody");
+  if (!tbody) return;
+  const { data } = await db.from("set_stage_logs").select("*").order("created_at", { ascending: false }).limit(30);
+  if (!data || !data.length) {
+    tbody.innerHTML = `<tr><td colspan="5" class="text-center text-muted py-3">No stage transition logs recorded yet.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = data.map(l => `
+    <tr>
+      <td>${new Date(l.created_at).toLocaleString()}</td>
+      <td>${esc(l.set_id)}</td>
+      <td>${esc(l.from_stage || "-")}</td>
+      <td class="fw-bold text-uppercase">${esc(l.to_stage)}</td>
+      <td>${esc(l.notes || "-")}</td>
+    </tr>
+  `).join("");
+};
+
+window.exportCsvReport = async function(type) {
+  let rows = [];
+  let filename = `cssd_${type}_${new Date().toISOString().slice(0, 10)}.csv`;
+
+  if (type === "instruments") {
+    const { data } = await db.from("instruments").select("barcode, name, use_count, max_use_override, status");
+    rows = data || [];
+  } else if (type === "sets") {
+    const { data } = await db.from("instrument_sets").select("barcode, set_name, department, priority, current_stage");
+    rows = data || [];
+  } else if (type === "cycles") {
+    const { data } = await db.from("sterilization_cycles").select("load_code, machine_name, cycle_params, bowie_dick_result, ci_result, bi_result, status, created_at");
+    rows = data || [];
+  }
+
+  if (!rows.length) {
+    return alert("No records available to export yet.");
+  }
+
+  const headers = Object.keys(rows[0]);
+  const csvLines = [
+    headers.join(","),
+    ...rows.map(r => headers.map(h => `"${String(r[h] ?? "").replace(/"/g, '""')}"`).join(","))
+  ];
+  const blob = new Blob([csvLines.join("\n")], { type: "text/csv;charset=utf-8;" });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = filename;
+  link.click();
+};
+
+// =====================================================================
 // STEP 6: STERILIZATION CYCLES, BI/CI INDICATORS & RECALL MANAGEMENT
 // =====================================================================
 
@@ -364,7 +618,7 @@ if (saveCycleBtn) {
     const failed = bowie_dick_result === "fail" || ci_result === "fail" || bi_result === "fail";
     const status = failed ? "recalled" : (bi_result === "pass" ? "released" : "pending");
 
-    const { data: cycle, error } = await db
+    const { error } = await db
       .from("sterilization_cycles")
       .insert({
         load_code,
@@ -377,13 +631,10 @@ if (saveCycleBtn) {
         set_names,
         status,
         operator_id: currentUser ? currentUser.id : null
-      })
-      .select()
-      .single();
+      });
 
     if (error) return showSterilAlert(error.message, "danger");
 
-    // Update linked sets based on result
     if (set_ids.length) {
       if (status === "released") {
         await db.from("instrument_sets").update({ current_stage: "storage" }).in("id", set_ids);
