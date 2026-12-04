@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CSSD Automated Sterilization</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0f172a" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #f1f5f9;
+      color: #0f172a;
+    }
+
+    /* Top Header */
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px;
+      background: #0f172a;
+      color: #fff;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 10px; }
+    .btn-back {
+      background: #334155;
+      color: #fff;
+      border: none;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      font-size: 0.9rem;
+    }
+    .user-pill {
+      text-align: right;
+      font-size: 0.85rem;
+    }
+    .user-pill span { color: #94a3b8; font-size: 0.75rem; }
+
+    /* Container */
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    .page-header {
+      margin-bottom: 16px;
+    }
+    .page-header h1 {
+      margin: 0;
+      font-size: 1.35rem;
+    }
+    .page-subtitle {
+      margin: 4px 0 0;
+      font-size: 0.85rem;
+      color: #64748b;
+    }
+
+    /* Cards */
+    .card {
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 1.05rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Auto-Populated Unit Details Grid */
+    .auto-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .form-group label {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #475569;
+    }
+    .form-group select, .form-group input {
+      padding: 10px 12px;
+      border: 1px solid #94a3b8;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      background: #fff;
+    }
+    .auto-readonly {
+      background: #f8fafc !important;
+      color: #0f172a;
+      font-weight: 700;
+      border-color: #cbd5e1 !important;
+    }
+
+    .scan-row {
+      display: flex;
+      gap: 8px;
+    }
+    .scan-row input {
+      flex: 1;
+      padding: 12px 14px;
+      font-size: 1rem;
+      border: 2px solid #2563eb;
+      border-radius: 8px;
+      font-weight: 600;
+    }
+
+    .btn-primary {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      padding: 11px 16px;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-success {
+      background: #16a34a;
+      color: #fff;
+      border: none;
+      padding: 9px 14px;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 0.85rem;
+      white-space: nowrap;
+    }
+    .btn-secondary {
+      background: #e2e8f0;
+      color: #0f172a;
+      border: none;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 0.82rem;
+    }
+
+    /* Status Banner */
+    .status-banner {
+      margin-top: 10px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      display: none;
+    }
+    .status-banner.ok { display: block; background: #dcfce7; color: #166534; }
+    .status-banner.err { display: block; background: #fee2e2; color: #991b1b; }
+
+    /* Inspection Checkboxes */
+    .qc-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: #f8fafc;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid #e2e8f0;
+    }
+    .qc-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .qc-item input {
+      width: 16px;
+      height: 16px;
+      accent-color: #16a34a;
+    }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    th, td {
+      padding: 11px 12px;
+      border-bottom: 1px solid #e2e8f0;
+      text-align: left;
+    }
+    th { background: #f8fafc; color: #334155; font-weight: 700; }
+
+    .badge-sterile {
+      background: #dcfce7;
+      color: #166534;
+      padding: 3px 9px;
+      border-radius: 12px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="topbar-left">
+      <a href="index.html" class="btn-back">← Dashboard</a>
+      <strong>Sterilization Unit</strong>
+    </div>
+    <div class="user-pill">
+      <strong id="hdrUserName">Operator</strong><br />
+      <span id="hdrUserRole">CSSD Staff</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="page-header">
+      <h1>Automated Sterilization & Sterilization Set</h1>
+      <p class="page-subtitle">Cycle, machine, time, and operator fill automatically from the selected unit. Completing all inspections moves items straight into the Sterilization Set.</p>
+    </div>
+
+    <!-- STEP 1: AUTO-FILLED STERILIZATION UNIT -->
+    <section class="card">
+      <h2>
+        <span>1. Enter Instrument into Sterilization Unit</span>
+        <button type="button" id="btnPullIntake" class="btn-secondary">
+          📥 Auto-Load Intake Queue (<span id="intakeBadge">0</span>)
+        </button>
+      </h2>
+
+      <!-- Automatic Parameters from Selected Sterilization Unit -->
+      <div class="auto-grid">
+        <div class="form-group">
+          <label for="sterilUnitSelect">Sterilization Unit *</label>
+          <select id="sterilUnitSelect"></select>
+        </div>
+
+        <div class="form-group">
+          <label>Auto Cycle & Duration</label>
+          <input type="text" id="autoUnitCycle" class="auto-readonly" readonly />
+        </div>
+
+        <div class="form-group">
+          <label>Auto Batch ID & Entry Time</label>
+          <input type="text" id="autoUnitTime" class="auto-readonly" readonly />
+        </div>
+
+        <div class="form-group">
+          <label>Auto Operator</label>
+          <input type="text" id="autoUnitOperator" class="auto-readonly" readonly />
+        </div>
+      </div>
+
+      <!-- Scan Barcode to Auto-Start Sterilization -->
+      <div class="scan-row">
+        <input
+          type="text"
+          id="sterilScanInput"
+          placeholder="Scan instrument barcode to auto-fill & start sterilization..."
+          autofocus
+          autocomplete="off"
+        />
+        <button type="button" id="btnStartSteril" class="btn-primary">+ Enter Unit</button>
+      </div>
+
+      <div id="sterilBanner" class="status-banner"></div>
+    </section>
+
+    <!-- STEP 2: IN-UNIT STERILIZATION & MANDATORY INSPECTIONS -->
+    <section class="card">
+      <h2>
+        <span>2. In-Unit Sterilization & Inspections (<span id="runningCount">0</span>)</span>
+        <button type="button" id="btnCompleteAllReady" class="btn-secondary">✓ Complete All Inspected</button>
+      </h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Batch ID</th>
+              <th>Instrument (Barcode)</th>
+              <th>Machine & Cycle</th>
+              <th>Time & Operator</th>
+              <th>Inspections (All Required)</th>
+              <th>Complete</th>
+            </tr>
+          </thead>
+          <tbody id="runningBatchesBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- STEP 3: STERILIZATION SET (AUTO-MOVED AFTER STERILIZATION + INSPECTIONS) -->
+    <section class="card">
+      <h2>3. Sterilization Set (<span id="setCount">0</span> Ready for Issue)</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Sterilization Set ID</th>
+              <th>Instrument (Barcode)</th>
+              <th>Machine & Cycle</th>
+              <th>Operator & Batch</th>
+              <th>Inspections</th>
+              <th>Completed At</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="sterilizationSetBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const KEYS = {
+      USER: 'cssd_current_user',
+      MACHINES: 'cssd_machines',
+      INSTRUMENTS: 'cssd_instruments',
+      QUEUE: 'cssd_intake_queue',
+      BATCHES: 'cssd_sterilization_batches',
+      STERILE_SETS: 'cssd_sterilization_sets'
+    };
+
+    const DEFAULT_MACHINES = [
+      { code: 'AUTO-01', name: 'Steam Autoclave 1', type: 'Steam Autoclave', cycleMins: 45, program: '134°C Pre-Vac', cyclesRun: 0, status: 'Operational' },
+      { code: 'PLASMA-01', name: 'Plasma Sterilizer 1', type: 'Plasma Sterilizer', cycleMins: 55, program: '50°C H2O2', cyclesRun: 0, status: 'Operational' }
+    ];
+
+    function initPage() {
+      const user = JSON.parse(localStorage.getItem(KEYS.USER) || '{"name":"CSSD Operator","role":"CSSD Tech"}');
+      document.getElementById('hdrUserName').textContent = user.name || 'Operator';
+      document.getElementById('hdrUserRole').textContent = user.role || 'CSSD Staff';
+      document.getElementById('autoUnitOperator').value = `${user.name} (${user.role || 'Tech'})`;
+
+      let machines = JSON.parse(localStorage.getItem(KEYS.MACHINES) || 'null');
+      if (!machines || machines.length === 0) {
+        machines = [...DEFAULT_MACHINES];
+        localStorage.setItem(KEYS.MACHINES, JSON.stringify(machines));
+      }
+
+      loadUnitOptions(machines);
+      refreshAutoFields();
+      updateIntakeBadge();
+      renderRunningBatches();
+      renderSterilizationSet();
+
+      setInterval(refreshAutoFields, 15000);
+    }
+
+    function showBanner(msg, isError = false) {
+      const el = document.getElementById('sterilBanner');
+      el.textContent = msg;
+      el.className = 'status-banner ' + (isError ? 'err' : 'ok');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => { el.className = 'status-banner'; }, 3500);
+    }
+
+    function loadUnitOptions(machines) {
+      const select = document.getElementById('sterilUnitSelect');
+      const activeUnits = machines.filter(m => m.status === 'Operational');
+      const list = activeUnits.length ? activeUnits : machines;
+
+      select.innerHTML = list.map(m =>
+        `<option value="${m.code}">${m.code} — ${m.name} (${m.type})</option>`
+      ).join('');
+    }
+
+    // Automatically fill cycle, machine, time, and operator from the selected sterilization unit
+    function refreshAutoFields() {
+      const machines = JSON.parse(localStorage.getItem(KEYS.MACHINES) || '[]');
+      const code = document.getElementById('sterilUnitSelect').value;
+      const unit = machines.find(m => m.code === code) || machines[0];
+
+      if (unit) {
+        document.getElementById('autoUnitCycle').value = `${unit.program || '134°C Standard'} • ${unit.cycleMins || 45} mins`;
+      }
+
+      const now = new Date();
+      const batchId = 'B-' + now.toISOString().slice(2, 10).replace(/-/g, '') + '-' +
+        String(now.getHours()).padStart(2, '0') + String(now.getMinutes()).padStart(2, '0');
+      document.getElementById('autoUnitTime').value = `${batchId} • ${now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+    }
+
+    document.getElementById('sterilUnitSelect').addEventListener('change', refreshAutoFields);
+
+    function updateIntakeBadge() {
+      const queue = JSON.parse(localStorage.getItem(KEYS.QUEUE) || '[]');
+      document.getElementById('intakeBadge').textContent = queue.length;
+    }
+
+    // Automatic Entry into Sterilization Unit
+    function loadInstrumentIntoUnit(rawCode) {
+      const barcode = (rawCode || '').trim();
+      if (!barcode) return;
+
+      const instruments = JSON.parse(localStorage.getItem(KEYS.INSTRUMENTS) || '[]');
+      let inst = instruments.find(i => i.barcode.toLowerCase() === barcode.toLowerCase());
+
+      if (inst && inst.status === 'Retired') {
+        showBanner(`⛔ ${inst.name} (${inst.barcode}) is RETIRED and blocked from sterilization.`, true);
+        return;
+      }
+
+      if (!inst) {
+        inst = {
+          id: 'INST-' + Date.now(),
+          barcode,
+          name: `Instrument ${barcode}`,
+          type: 'General Surgical',
+          lifespanLimit: 100,
+          lifespanLocked: true,
+          cyclesUsed: 0,
+          status: 'In Sterilization',
+          createdAt: new Date().toISOString()
+        };
+        instruments.push(inst);
+      } else {
+        inst.status = 'In Sterilization';
+      }
+      localStorage.setItem(KEYS.INSTRUMENTS, JSON.stringify(instruments));
+
+      const machines = JSON.parse(localStorage.getItem(KEYS.MACHINES) || '[]');
+      const unitCode = document.getElementById('sterilUnitSelect').value;
+      const unit = machines.find(m => m.code === unitCode) || { code: 'AUTO-01', name: 'Steam Autoclave 1', cycleMins: 45, program: '134°C' };
+      const user = JSON.parse(localStorage.getItem(KEYS.USER) || '{"name":"CSSD Operator"}');
+
+      const now = new Date();
+      const batchId = 'B-' + now.toISOString().slice(2, 10).replace(/-/g, '') + '-' +
+        String(now.getHours()).padStart(2, '0') + String(now.getMinutes()).padStart(2, '0');
+
+      const batches = JSON.parse(localStorage.getItem(KEYS.BATCHES) || '[]');
+      batches.unshift({
+        id: 'CYC-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+        batchId,
+        barcode: inst.barcode,
+        instrumentName: inst.name,
+        machine: `${unit.code} (${unit.name})`,
+        cycleInfo: `${unit.program || '134°C'} • ${unit.cycleMins || 45}m`,
+        startTime: now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        date: now.toLocaleDateString(),
+        operator: user.name,
+        qcPhysical: true,
+        qcChemical: true,
+        qcBiological: true,
+        status: 'Running'
+      });
+
+      localStorage.setItem(KEYS.BATCHES, JSON.stringify(batches));
+      showBanner(`♨️ Auto-filled & started sterilization for ${inst.name} (${inst.barcode}) in ${unit.code}.`);
+      renderRunningBatches();
+    }
+
+    // Pull All Items from Intake Queue
+    document.getElementById('btnPullIntake').addEventListener('click', () => {
+      const queue = JSON.parse(localStorage.getItem(KEYS.QUEUE) || '[]');
+      if (queue.length === 0) {
+        showBanner('Intake queue is empty. Scan barcodes directly below.', true);
+        return;
+      }
+      queue.forEach(q => loadInstrumentIntoUnit(q.barcode));
+      localStorage.setItem(KEYS.QUEUE, '[]');
+      updateIntakeBadge();
+    });
+
+    // Barcode Input & Direct Enter Button
+    const scanInput = document.getElementById('sterilScanInput');
+    scanInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        loadInstrumentIntoUnit(scanInput.value);
+        scanInput.value = '';
+      }
+    });
+
+    document.getElementById('btnStartSteril').addEventListener('click', () => {
+      loadInstrumentIntoUnit(scanInput.value);
+      scanInput.value = '';
+      scanInput.focus();
+    });
+
+    function updateInspection(idx, field, checked) {
+      const batches = JSON.parse(localStorage.getItem(KEYS.BATCHES) || '[]');
+      if (!batches[idx]) return;
+      batches[idx][field] = checked;
+      localStorage.setItem(KEYS.BATCHES, JSON.stringify(batches));
+    }
+
+    // Once sterilization is done & all inspections are complete -> move instrument data to "Sterilization Set"
+    function finishAndMoveToSet(idx, silent = false) {
+      const batches = JSON.parse(localStorage.getItem(KEYS.BATCHES) || '[]');
+      const item = batches[idx];
+      if (!item || item.status === 'Completed') return false;
+
+      if (!item.qcPhysical || !item.qcChemical || !item.qcBiological) {
+        if (!silent) {
+          showBanner('⚠️ All 3 inspections (Physical, Chemical, Biological) must be checked before moving to Sterilization Set.', true);
+        }
+        return false;
+      }
+
+      const doneTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      item.status = 'Completed';
+      item.completedAt = doneTime;
+      localStorage.setItem(KEYS.BATCHES, JSON.stringify(batches));
+
+      // Move to Sterilization Set
+      const sterileSets = JSON.parse(localStorage.getItem(KEYS.STERILE_SETS) || '[]');
+      const setId = 'SET-' + Math.floor(100000 + Math.random() * 900000);
+      sterileSets.unshift({
+        setId,
+        batchId: item.batchId,
+        barcode: item.barcode,
+        instrumentName: item.instrumentName,
+        machine: item.machine,
+        cycleInfo: item.cycleInfo,
+        operator: item.operator,
+        inspections: 'Physical ✓ | Chemical ✓ | Biological ✓',
+        completedAt: `${item.date} ${doneTime}`,
+        status: 'Sterile Ready'
+      });
+      localStorage.setItem(KEYS.STERILE_SETS, JSON.stringify(sterileSets));
+
+      // Increment Instrument Usage Cycle & Auto-Retire if Lifespan Reached
+      const instruments = JSON.parse(localStorage.getItem(KEYS.INSTRUMENTS) || '[]');
+      const inst = instruments.find(i => i.barcode.toLowerCase() === item.barcode.toLowerCase());
+      if (inst) {
+        inst.cyclesUsed = (inst.cyclesUsed || 0) + 1;
+        inst.lastBatchId = item.batchId;
+        inst.lastMachine = item.machine;
+        inst.lastSterilized = doneTime;
+
+        if (inst.cyclesUsed >= (inst.lifespanLimit || 100)) {
+          inst.cyclesUsed = inst.lifespanLimit;
+          inst.status = 'Retired';
+          inst.retiredAt = new Date().toLocaleDateString();
+          if (!silent) {
+            showBanner(`♻️ Moved to Sterilization Set (${setId}) & auto-retired ${inst.name} at lifespan limit.`, true);
+          }
+        } else {
+          inst.status = 'Sterile';
+          if (!silent) {
+            showBanner(`✅ Sterilization & inspections complete! ${inst.name} moved to Sterilization Set (${setId}).`);
+          }
+        }
+        localStorage.setItem(KEYS.INSTRUMENTS, JSON.stringify(instruments));
+      } else if (!silent) {
+        showBanner(`✅ Moved to Sterilization Set (${setId}).`);
+      }
+
+      // Increment Machine Cycle Counter
+      const machines = JSON.parse(localStorage.getItem(KEYS.MACHINES) || '[]');
+      const mObj = machines.find(m => item.machine.startsWith(m.code));
+      if (mObj) {
+        mObj.cyclesRun = (mObj.cyclesRun || 0) + 1;
+        localStorage.setItem(KEYS.MACHINES, JSON.stringify(machines));
+      }
+
+      renderRunningBatches();
+      renderSterilizationSet();
+      return true;
+    }
+
+    document.getElementById('btnCompleteAllReady').addEventListener('click', () => {
+      const batches = JSON.parse(localStorage.getItem(KEYS.BATCHES) || '[]');
+      let moved = 0;
+      batches.forEach((b, idx) => {
+        if (b.status !== 'Completed' && finishAndMoveToSet(idx, true)) {
+          moved++;
+        }
+      });
+      if (moved > 0) {
+        showBanner(`✅ Completed ${moved} item(s) and moved them to the Sterilization Set.`);
+      } else {
+        showBanner('No fully inspected items ready to move.', true);
+      }
+    });
+
+    function renderRunningBatches() {
+      const batches = JSON.parse(localStorage.getItem(KEYS.BATCHES) || '[]');
+      const running = batches
+        .map((b, idx) => ({ ...b, idx }))
+        .filter(b => b.status !== 'Completed');
+
+      document.getElementById('runningCount').textContent = running.length;
+      const tbody = document.getElementById('runningBatchesBody');
+
+      if (running.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" style="color:#64748b;">No instruments currently in sterilization units.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = running.map(b => `
+        <tr>
+          <td><strong>${b.batchId}</strong></td>
+          <td>${b.instrumentName}<br><small style="color:#64748b;">${b.barcode}</small></td>
+          <td>${b.machine}<br><small style="color:#64748b;">${b.cycleInfo}</small></td>
+          <td>${b.startTime}<br><small style="color:#64748b;">${b.operator}</small></td>
+          <td>
+            <div class="qc-strip">
+              <label class="qc-item">
+                <input type="checkbox" ${b.qcPhysical ? 'checked' : ''} onchange="updateInspection(${b.idx}, 'qcPhysical', this.checked)" />
+                Physical
+              </label>
+              <label class="qc-item">
+                <input type="checkbox" ${b.qcChemical ? 'checked' : ''} onchange="updateInspection(${b.idx}, 'qcChemical', this.checked)" />
+                Chemical
+              </label>
+              <label class="qc-item">
+                <input type="checkbox" ${b.qcBiological ? 'checked' : ''} onchange="updateInspection(${b.idx}, 'qcBiological', this.checked)" />
+                Biological
+              </label>
+            </div>
+          </td>
+          <td>
+            <button type="button" class="btn-success" onclick="finishAndMoveToSet(${b.idx})">
+              ✓ Move to Sterilization Set
+            </button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function renderSterilizationSet() {
+      const sets = JSON.parse(localStorage.getItem(KEYS.STERILE_SETS) || '[]');
+      document.getElementById('setCount').textContent = sets.filter(s => s.status !== 'Issued').length;
+      const tbody = document.getElementById('sterilizationSetBody');
+
+      if (sets.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" style="color:#64748b;">No items in Sterilization Set yet.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = sets.map(s => `
+        <tr>
+          <td><strong>${s.setId}</strong></td>
+          <td>${s.instrumentName} (${s.barcode})</td>
+          <td>${s.machine}<br><small style="color:#64748b;">${s.cycleInfo || ''}</small></td>
+          <td>${s.operator}<br><small style="color:#64748b;">Batch: ${s.batchId}</small></td>
+          <td><small>${s.inspections}</small></td>
+          <td>${s.completedAt}</td>
+          <td><span class="badge-sterile">${s.status}</span></td>
+        </tr>
+      `).join('');
+    }
+
+    document.addEventListener('DOMContentLoaded', initPage);
+  </script>
+</body>
+</html>

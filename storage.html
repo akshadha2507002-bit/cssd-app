@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CSSD Sterile Storage & Sterilization Sets</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0f172a" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #f1f5f9;
+      color: #0f172a;
+    }
+
+    /* Top Header */
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px;
+      background: #0f172a;
+      color: #fff;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 10px; }
+    .btn-back {
+      background: #334155;
+      color: #fff;
+      border: none;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      font-size: 0.9rem;
+    }
+    .user-pill {
+      text-align: right;
+      font-size: 0.85rem;
+    }
+    .user-pill span { color: #94a3b8; font-size: 0.75rem; }
+
+    /* Container */
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    .page-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .page-header h1 {
+      margin: 0;
+      font-size: 1.35rem;
+    }
+    .page-subtitle {
+      margin: 4px 0 0;
+      font-size: 0.85rem;
+      color: #64748b;
+    }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .kpi-card {
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 14px;
+    }
+    .kpi-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #64748b;
+    }
+    .kpi-val {
+      font-size: 1.45rem;
+      font-weight: 800;
+      margin-top: 4px;
+    }
+
+    /* Toolbar */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .search-input {
+      flex: 1 1 240px;
+      max-width: 380px;
+      padding: 10px 12px;
+      border: 1px solid #94a3b8;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      background: #fff;
+    }
+    .filter-select {
+      padding: 10px 12px;
+      border: 1px solid #94a3b8;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      background: #fff;
+      font-weight: 600;
+    }
+
+    .btn-primary {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      font-size: 0.9rem;
+      display: inline-flex;
+      align-items: center;
+    }
+    .btn-sm {
+      background: #0f172a;
+      color: #fff;
+      border: none;
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .status-banner {
+      margin-bottom: 14px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      display: none;
+    }
+    .status-banner.ok { display: block; background: #dcfce7; color: #166534; }
+
+    /* Table */
+    .table-wrap {
+      overflow-x: auto;
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    th, td {
+      padding: 12px;
+      border-bottom: 1px solid #e2e8f0;
+      text-align: left;
+    }
+    th {
+      background: #f8fafc;
+      color: #334155;
+      font-weight: 700;
+    }
+
+    .shelf-select {
+      padding: 6px 8px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      background: #f8fafc;
+      font-weight: 600;
+    }
+
+    .badge-ready {
+      background: #dcfce7;
+      color: #166534;
+      padding: 3px 9px;
+      border-radius: 12px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    .badge-issued {
+      background: #e0f2fe;
+      color: #0369a1;
+      padding: 3px 9px;
+      border-radius: 12px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="topbar-left">
+      <a href="index.html" class="btn-back">← Dashboard</a>
+      <strong>Sterile Storage & Sets</strong>
+    </div>
+    <div class="user-pill">
+      <strong id="hdrUserName">Operator</strong><br />
+      <span id="hdrUserRole">CSSD Staff</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="page-header">
+      <div>
+        <h1>Sterile Storage & Verified Sterilization Sets</h1>
+        <p class="page-subtitle">Track verified sterile packs, assign storage racks, and dispatch to OTs</p>
+      </div>
+      <a href="issue.html" class="btn-primary">📦 Go to Sterile Issue →</a>
+    </div>
+
+    <div id="storageBanner" class="status-banner"></div>
+
+    <!-- KPI COUNTERS -->
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Sterile Sets in Storage</div>
+        <div class="kpi-val" style="color:#16a34a;" id="kpiStoredSets">0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Dispatched / Issued</div>
+        <div class="kpi-val" style="color:#2563eb;" id="kpiIssuedSets">0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Total Verified Sets</div>
+        <div class="kpi-val" id="kpiAllSets">0</div>
+      </div>
+    </div>
+
+    <!-- SEARCH & FILTER -->
+    <div class="toolbar">
+      <input
+        type="text"
+        id="storageSearch"
+        class="search-input"
+        placeholder="Search Set ID, barcode, instrument, or batch..."
+      />
+      <select id="storageStatusFilter" class="filter-select">
+        <option value="ALL">All Sets</option>
+        <option value="Sterile Ready" selected>Sterile Ready (In Storage)</option>
+        <option value="Issued">Issued to OT / Ward</option>
+      </select>
+    </div>
+
+    <!-- STERILE STORAGE TABLE -->
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Set ID</th>
+            <th>Instrument (Barcode)</th>
+            <th>Machine & Batch</th>
+            <th>Storage Rack / Zone</th>
+            <th>Sterilized At</th>
+            <th>Status</th>
+            <th>Quick Action</th>
+          </tr>
+        </thead>
+        <tbody id="storageTableBody"></tbody>
+      </table>
+    </div>
+  </main>
+
+  <script>
+    const KEYS = {
+      USER: 'cssd_current_user',
+      STERILE_SETS: 'cssd_sterilization_sets'
+    };
+
+    const STORAGE_RACKS = [
+      'Rack A1 (General Sterile)',
+      'Rack A2 (Orthopedic)',
+      'Rack B1 (Cardiac / Neuro)',
+      'Rack B2 (Laparoscopic)',
+      'Emergency Quick-Dispatch'
+    ];
+
+    function initPage() {
+      const user = JSON.parse(localStorage.getItem(KEYS.USER) || 'null');
+      if (user) {
+        document.getElementById('hdrUserName').textContent = user.name || 'Operator';
+        document.getElementById('hdrUserRole').textContent = user.role || 'CSSD Staff';
+      }
+      renderStorage();
+    }
+
+    function showBanner(msg) {
+      const el = document.getElementById('storageBanner');
+      el.textContent = msg;
+      el.className = 'status-banner ok';
+      clearTimeout(el._t);
+      el._t = setTimeout(() => { el.className = 'status-banner'; }, 3000);
+    }
+
+    function assignRack(originalIdx, rackName) {
+      const sets = JSON.parse(localStorage.getItem(KEYS.STERILE_SETS) || '[]');
+      if (!sets[originalIdx]) return;
+      sets[originalIdx].storageRack = rackName;
+      localStorage.setItem(KEYS.STERILE_SETS, JSON.stringify(sets));
+      showBanner(`Updated ${sets[originalIdx].setId || sets[originalIdx].barcode} location to ${rackName}`);
+    }
+
+    function renderStorage() {
+      const sets = JSON.parse(localStorage.getItem(KEYS.STERILE_SETS) || '[]');
+      const query = (document.getElementById('storageSearch').value || '').trim().toLowerCase();
+      const statusFilter = document.getElementById('storageStatusFilter').value;
+
+      const storedCount = sets.filter(s => s.status !== 'Issued').length;
+      const issuedCount = sets.filter(s => s.status === 'Issued').length;
+
+      document.getElementById('kpiStoredSets').textContent = storedCount;
+      document.getElementById('kpiIssuedSets').textContent = issuedCount;
+      document.getElementById('kpiAllSets').textContent = sets.length;
+
+      const filtered = sets
+        .map((s, originalIdx) => ({ ...s, originalIdx }))
+        .filter(s => {
+          const matchesStatus = statusFilter === 'ALL' || (s.status || 'Sterile Ready') === statusFilter;
+          const matchesQuery =
+            !query ||
+            (s.setId || '').toLowerCase().includes(query) ||
+            (s.barcode || '').toLowerCase().includes(query) ||
+            (s.instrumentName || '').toLowerCase().includes(query) ||
+            (s.batchId || '').toLowerCase().includes(query);
+          return matchesStatus && matchesQuery;
+        });
+
+      const tbody = document.getElementById('storageTableBody');
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" style="color:#64748b;">No sterile sets match the current filter.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(s => {
+        const isIssued = s.status === 'Issued';
+        const currentRack = s.storageRack || STORAGE_RACKS[0];
+        return `
+          <tr>
+            <td><strong>${s.setId || s.barcode}</strong></td>
+            <td>${s.instrumentName || 'Instrument'}<br><small style="color:#64748b;">${s.barcode}</small></td>
+            <td>${s.machine || 'Autoclave'}<br><small style="color:#64748b;">Batch: ${s.batchId || '-'}</small></td>
+            <td>
+              <select class="shelf-select" onchange="assignRack(${s.originalIdx}, this.value)" ${isIssued ? 'disabled' : ''}>
+                ${STORAGE_RACKS.map(r => `<option value="${r}" ${currentRack === r ? 'selected' : ''}>${r}</option>`).join('')}
+              </select>
+            </td>
+            <td>${s.completedAt || '-'}</td>
+            <td>
+              <span class="${isIssued ? 'badge-issued' : 'badge-ready'}">
+                ${s.status || 'Sterile Ready'}
+              </span>
+            </td>
+            <td>
+              ${isIssued
+                ? '<span style="color:#64748b; font-size:0.8rem;">Dispatched</span>'
+                : `<a href="issue.html" class="btn-sm" style="text-decoration:none;">Issue →</a>`
+              }
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    document.getElementById('storageSearch').addEventListener('input', renderStorage);
+    document.getElementById('storageStatusFilter').addEventListener('change', renderStorage);
+    document.addEventListener('DOMContentLoaded', initPage);
+  </script>
+</body>
+</html>
