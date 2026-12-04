@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CSSD Machinery Inventory</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0f172a" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #f1f5f9;
+      color: #0f172a;
+    }
+
+    /* Top Header */
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px;
+      background: #0f172a;
+      color: #fff;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 10px; }
+    .btn-back {
+      background: #334155;
+      color: #fff;
+      border: none;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      font-size: 0.9rem;
+    }
+    .user-pill {
+      text-align: right;
+      font-size: 0.85rem;
+    }
+    .user-pill span { color: #94a3b8; font-size: 0.75rem; }
+
+    /* Container */
+    .container {
+      max-width: 1050px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    .page-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .page-header h1 {
+      margin: 0;
+      font-size: 1.35rem;
+    }
+    .page-subtitle {
+      margin: 4px 0 0;
+      font-size: 0.85rem;
+      color: #64748b;
+    }
+
+    /* KPI Cards */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .kpi-card {
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 14px;
+    }
+    .kpi-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #64748b;
+    }
+    .kpi-val {
+      font-size: 1.45rem;
+      font-weight: 800;
+      margin-top: 4px;
+    }
+
+    /* Form Card */
+    .card {
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .card.hidden { display: none; }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+      gap: 12px;
+    }
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .form-group label {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: #334155;
+    }
+    .form-group input, .form-group select {
+      padding: 10px 12px;
+      border: 1px solid #94a3b8;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      background: #fff;
+    }
+
+    .btn-primary {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-secondary {
+      background: #e2e8f0;
+      color: #0f172a;
+      border: none;
+      padding: 7px 11px;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+    .btn-danger-sm {
+      background: #ef4444;
+      color: #fff;
+      border: none;
+      padding: 7px 10px;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+
+    .status-banner {
+      margin-bottom: 14px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      display: none;
+    }
+    .status-banner.ok { display: block; background: #dcfce7; color: #166534; }
+    .status-banner.err { display: block; background: #fee2e2; color: #991b1b; }
+
+    /* Table */
+    .table-wrap {
+      overflow-x: auto;
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    th, td {
+      padding: 12px;
+      border-bottom: 1px solid #e2e8f0;
+      text-align: left;
+    }
+    th {
+      background: #f8fafc;
+      color: #334155;
+      font-weight: 700;
+    }
+
+    .badge-op {
+      background: #dcfce7;
+      color: #166534;
+      padding: 3px 9px;
+      border-radius: 12px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    .badge-maint {
+      background: #fef3c7;
+      color: #92400e;
+      padding: 3px 9px;
+      border-radius: 12px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="topbar-left">
+      <a href="index.html" class="btn-back">← Dashboard</a>
+      <strong>Machinery Inventory</strong>
+    </div>
+    <div class="user-pill">
+      <strong id="hdrUserName">Operator</strong><br />
+      <span id="hdrUserRole">CSSD Staff</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="page-header">
+      <div>
+        <h1>CSSD Sterilization & Washer Machinery</h1>
+        <p class="page-subtitle">Manage autoclaves, sterilizers, and default cycle parameters for auto-sterilization & reports</p>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <a href="import.html" class="btn-secondary" style="text-decoration:none; display:inline-flex; align-items:center;">📥 Import CSV</a>
+        <button type="button" class="btn-primary" id="btnToggleMachineForm">+ Add Machine</button>
+      </div>
+    </div>
+
+    <div id="machineBanner" class="status-banner"></div>
+
+    <!-- KPI COUNTERS -->
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Total Machines</div>
+        <div class="kpi-val" id="kpiTotalMachines">0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Operational</div>
+        <div class="kpi-val" style="color:#16a34a;" id="kpiOpMachines">0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">In Maintenance</div>
+        <div class="kpi-val" style="color:#d97706;" id="kpiMaintMachines">0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Total Cycles Logged</div>
+        <div class="kpi-val" id="kpiTotalCycles">0</div>
+      </div>
+    </div>
+
+    <!-- ADD MACHINE FORM -->
+    <form id="addMachineForm" class="card">
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="machCode">Machine ID / Asset Code *</label>
+          <input type="text" id="machCode" placeholder="e.g. AUTO-01" required />
+        </div>
+
+        <div class="form-group">
+          <label for="machName">Machine Name *</label>
+          <input type="text" id="machName" placeholder="e.g. Steam Autoclave Unit 1" required />
+        </div>
+
+        <div class="form-group">
+          <label for="machType">Equipment Type *</label>
+          <select id="machType" required>
+            <option value="Steam Autoclave">Steam Autoclave</option>
+            <option value="Plasma Sterilizer">Plasma Sterilizer (H2O2)</option>
+            <option value="ETO Sterilizer">ETO Sterilizer</option>
+            <option value="Washer Disinfector">Washer Disinfector</option>
+            <option value="Ultrasonic Cleaner">Ultrasonic Cleaner</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="machCycleMins">Default Cycle Duration (mins) *</label>
+          <input type="number" id="machCycleMins" min="1" max="600" value="45" required />
+        </div>
+
+        <div class="form-group">
+          <label for="machTemp">Operating Temp / Program</label>
+          <input type="text" id="machTemp" placeholder="e.g. 134°C / 3.5 min" value="134°C Standard" />
+        </div>
+      </div>
+
+      <div style="margin-top: 14px; text-align: right;">
+        <button type="submit" class="btn-primary">Save Machine</button>
+      </div>
+    </form>
+
+    <!-- MACHINERY INVENTORY TABLE -->
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Machine ID</th>
+            <th>Machine Name</th>
+            <th>Type</th>
+            <th>Default Cycle</th>
+            <th>Program / Temp</th>
+            <th>Cycles Run</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="machinesTableBody"></tbody>
+      </table>
+    </div>
+  </main>
+
+  <script>
+    const KEYS = {
+      USER: 'cssd_current_user',
+      MACHINES: 'cssd_machines'
+    };
+
+    const DEFAULT_MACHINES = [
+      {
+        code: 'AUTO-01',
+        name: 'Steam Autoclave 1',
+        type: 'Steam Autoclave',
+        cycleMins: 45,
+        program: '134°C Pre-Vac',
+        cyclesRun: 0,
+        status: 'Operational'
+      },
+      {
+        code: 'PLASMA-01',
+        name: 'Low-Temp Plasma Unit 1',
+        type: 'Plasma Sterilizer',
+        cycleMins: 55,
+        program: '50°C H2O2',
+        cyclesRun: 0,
+        status: 'Operational'
+      }
+    ];
+
+    function initPage() {
+      const user = JSON.parse(localStorage.getItem(KEYS.USER) || 'null');
+      if (user) {
+        document.getElementById('hdrUserName').textContent = user.name || 'Operator';
+        document.getElementById('hdrUserRole').textContent = user.role || 'CSSD Staff';
+      }
+
+      let machines = JSON.parse(localStorage.getItem(KEYS.MACHINES) || 'null');
+      if (!machines || !Array.isArray(machines) || machines.length === 0) {
+        machines = [...DEFAULT_MACHINES];
+        localStorage.setItem(KEYS.MACHINES, JSON.stringify(machines));
+      }
+
+      renderMachines();
+    }
+
+    function showBanner(msg, isError = false) {
+      const el = document.getElementById('machineBanner');
+      el.textContent = msg;
+      el.className = 'status-banner ' + (isError ? 'err' : 'ok');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => { el.className = 'status-banner'; }, 3000);
+    }
+
+    document.getElementById('addMachineForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const code = document.getElementById('machCode').value.trim();
+      const name = document.getElementById('machName').value.trim();
+      const type = document.getElementById('machType').value;
+      const cycleMins = Math.max(1, parseInt(document.getElementById('machCycleMins').value, 10));
+      const program = document.getElementById('machTemp').value.trim() || 'Standard';
+
+      const machines = JSON.parse(localStorage.getItem(KEYS.MACHINES) || '[]');
+      if (machines.some(m => m.code.toLowerCase() === code.toLowerCase())) {
+        showBanner(`Machine ID "${code}" already exists.`, true);
+        return;
+      }
+
+      machines.push({
+        code,
+        name,
+        type,
+        cycleMins,
+        program,
+        cyclesRun: 0,
+        status: 'Operational'
+      });
+
+      localStorage.setItem(KEYS.MACHINES, JSON.stringify(machines));
+      e.target.reset();
+      document.getElementById('machCycleMins').value = 45;
+      document.getElementById('machTemp').value = '134°C Standard';
+      renderMachines();
+      showBanner(`Added machine ${name} (${code}).`);
+    });
+
+    function toggleStatus(idx) {
+      const machines = JSON.parse(localStorage.getItem(KEYS.MACHINES) || '[]');
+      if (!machines[idx]) return;
+      machines[idx].status = machines[idx].status === 'Operational' ? 'Maintenance' : 'Operational';
+      localStorage.setItem(KEYS.MACHINES, JSON.stringify(machines));
+      renderMachines();
+      showBanner(`${machines[idx].code} status changed to ${machines[idx].status}.`);
+    }
+
+    function deleteMachine(idx) {
+      const machines = JSON.parse(localStorage.getItem(KEYS.MACHINES) || '[]');
+      if (!machines[idx]) return;
+      const removed = machines.splice(idx, 1)[0];
+      localStorage.setItem(KEYS.MACHINES, JSON.stringify(machines));
+      renderMachines();
+      showBanner(`Removed machine ${removed.code}.`, true);
+    }
+
+    function renderMachines() {
+      const machines = JSON.parse(localStorage.getItem(KEYS.MACHINES) || '[]');
+
+      const opCount = machines.filter(m => m.status === 'Operational').length;
+      const maintCount = machines.filter(m => m.status !== 'Operational').length;
+      const totalCycles = machines.reduce((sum, m) => sum + (Number(m.cyclesRun) || 0), 0);
+
+      document.getElementById('kpiTotalMachines').textContent = machines.length;
+      document.getElementById('kpiOpMachines').textContent = opCount;
+      document.getElementById('kpiMaintMachines').textContent = maintCount;
+      document.getElementById('kpiTotalCycles').textContent = totalCycles;
+
+      const tbody = document.getElementById('machinesTableBody');
+      if (machines.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" style="color:#64748b;">No machines registered yet.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = machines.map((m, idx) => `
+        <tr>
+          <td><strong>${m.code}</strong></td>
+          <td>${m.name}</td>
+          <td>${m.type}</td>
+          <td>${m.cycleMins} mins</td>
+          <td>${m.program || 'Standard'}</td>
+          <td>${m.cyclesRun || 0}</td>
+          <td>
+            <span class="${m.status === 'Operational' ? 'badge-op' : 'badge-maint'}">
+              ${m.status}
+            </span>
+          </td>
+          <td style="display:flex; gap:6px;">
+            <button type="button" class="btn-secondary" onclick="toggleStatus(${idx})">
+              ${m.status === 'Operational' ? 'Set Maint.' : 'Set Active'}
+            </button>
+            <button type="button" class="btn-danger-sm" onclick="deleteMachine(${idx})">✕</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    document.getElementById('btnToggleMachineForm').addEventListener('click', () => {
+      document.getElementById('addMachineForm').classList.toggle('hidden');
+    });
+
+    document.addEventListener('DOMContentLoaded', initPage);
+  </script>
+</body>
+</html>

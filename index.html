@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CSSD Instrument Tracking Dashboard</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0f172a" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #f1f5f9;
+      color: #0f172a;
+    }
+
+    /* Top Navigation Bar */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      background: #0f172a;
+      color: #fff;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 1.15rem;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+    }
+
+    /* Global Live Search */
+    .search-wrapper {
+      position: relative;
+      flex: 1 1 260px;
+      max-width: 440px;
+    }
+    .search-wrapper input {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      font-size: 0.95rem;
+      background: #1e293b;
+      color: #fff;
+    }
+    .search-wrapper input::placeholder { color: #94a3b8; }
+    .search-wrapper input:focus {
+      outline: none;
+      border-color: #38bdf8;
+      background: #fff;
+      color: #0f172a;
+    }
+    .search-dropdown {
+      position: absolute;
+      top: 108%;
+      left: 0;
+      right: 0;
+      background: #fff;
+      color: #0f172a;
+      border-radius: 8px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.22);
+      border: 1px solid #cbd5e1;
+      max-height: 300px;
+      overflow-y: auto;
+      z-index: 200;
+    }
+    .search-dropdown.hidden { display: none; }
+    .search-item {
+      padding: 10px 14px;
+      border-bottom: 1px solid #e2e8f0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      text-decoration: none;
+      color: #0f172a;
+      font-size: 0.9rem;
+    }
+    .search-item:hover { background: #f1f5f9; }
+    .search-tag {
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: #e0f2fe;
+      color: #0369a1;
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+
+    /* Top-Right User Profile & Logout */
+    .user-area {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-left: auto;
+    }
+    .user-meta {
+      text-align: right;
+      line-height: 1.25;
+    }
+    .user-name {
+      font-weight: 700;
+      font-size: 0.9rem;
+      display: block;
+    }
+    .user-role {
+      font-size: 0.75rem;
+      color: #94a3b8;
+    }
+    .btn-logout {
+      background: #ef4444;
+      color: #fff;
+      border: none;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .btn-login-pill {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    /* Quick KPI Strip */
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .kpi-box {
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .kpi-title {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: #64748b;
+      text-transform: uppercase;
+    }
+    .kpi-num {
+      font-size: 1.45rem;
+      font-weight: 800;
+      margin-top: 4px;
+    }
+
+    /* Mobile-First Touch Dashboard Grid */
+    .nav-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      gap: 14px;
+    }
+    .nav-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 140px;
+      padding: 18px 14px;
+      background: #fff;
+      border: 2px solid #cbd5e1;
+      border-radius: 14px;
+      text-decoration: none;
+      color: #0f172a;
+      text-align: center;
+      transition: transform 0.12s ease, border-color 0.15s ease;
+    }
+    .nav-card:hover { border-color: #2563eb; }
+    .nav-card:active { transform: scale(0.97); }
+    .nav-icon { font-size: 2.1rem; margin-bottom: 8px; }
+    .nav-title { font-size: 1.05rem; font-weight: 800; }
+    .nav-desc { font-size: 0.78rem; color: #64748b; margin-top: 4px; }
+
+    /* Quick Login Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.65);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 300;
+    }
+    .modal-backdrop.hidden { display: none; }
+    .modal-box {
+      background: #fff;
+      border-radius: 14px;
+      padding: 20px;
+      width: 100%;
+      max-width: 380px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+    }
+    .modal-box h2 { margin: 0 0 12px; font-size: 1.2rem; }
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .form-group label { font-size: 0.85rem; font-weight: 700; color: #334155; }
+    .form-group input, .form-group select {
+      padding: 10px 12px;
+      border: 1px solid #94a3b8;
+      border-radius: 8px;
+      font-size: 1rem;
+    }
+    .btn-primary {
+      width: 100%;
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      padding: 12px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- TOP BAR: BRAND + LIVE AUTOCOMPLETE SEARCH + USER DETAILS -->
+  <header class="topbar">
+    <div class="brand">🏥 CSSD Tracker</div>
+
+    <div class="search-wrapper">
+      <input
+        type="text"
+        id="globalSearchInput"
+        placeholder="Search instruments, staff, batches..."
+        autocomplete="off"
+      />
+      <div id="globalSearchDropdown" class="search-dropdown hidden"></div>
+    </div>
+
+    <div class="user-area">
+      <div class="user-meta">
+        <span class="user-name" id="topUserName">Guest</span>
+        <span class="user-role" id="topUserRole">Not Signed In</span>
+      </div>
+      <button type="button" id="btnSwitchUser" class="btn-login-pill">Sign In</button>
+      <button type="button" id="btnLogout" class="btn-logout" style="display:none;">Logout</button>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- LIVE STATUS SUMMARY -->
+    <section class="kpi-strip">
+      <div class="kpi-box">
+        <div class="kpi-title">Active Instruments</div>
+        <div class="kpi-num" id="kpiActiveInst">0</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-title">Sterile Sets Ready</div>
+        <div class="kpi-num" style="color:#16a34a;" id="kpiSterileSets">0</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-title">In Intake / OT</div>
+        <div class="kpi-num" style="color:#2563eb;" id="kpiQueueCount">0</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-title">Retired Instruments</div>
+        <div class="kpi-num" style="color:#dc2626;" id="kpiRetiredInst">0</div>
+      </div>
+    </section>
+
+    <!-- SIMPLE ONE-TAP MOBILE-FRIENDLY NAVIGATION CARDS -->
+    <section class="nav-grid">
+      <a href="intake.html" class="nav-card">
+        <span class="nav-icon">📷</span>
+        <span class="nav-title">Scan & Intake</span>
+        <span class="nav-desc">Camera / Barcode & OT Auto-Log</span>
+      </a>
+
+      <a href="sterilization.html" class="nav-card">
+        <span class="nav-icon">♨️</span>
+        <span class="nav-title">Sterilization</span>
+        <span class="nav-desc">Auto-Cycle & Sterile Sets</span>
+      </a>
+
+      <a href="issue.html" class="nav-card">
+        <span class="nav-icon">📦</span>
+        <span class="nav-title">Sterile Issue</span>
+        <span class="nav-desc">Dispatch Sets to OT / Wards</span>
+      </a>
+
+      <a href="instruments.html" class="nav-card">
+        <span class="nav-icon">✂️</span>
+        <span class="nav-title">Instruments</span>
+        <span class="nav-desc">Types, Lifespan & Retire List</span>
+      </a>
+
+      <a href="machines.html" class="nav-card">
+        <span class="nav-icon">⚙️</span>
+        <span class="nav-title">Machinery</span>
+        <span class="nav-desc">Autoclaves & Cycle Settings</span>
+      </a>
+
+      <a href="staff.html" class="nav-card">
+        <span class="nav-icon">🪪</span>
+        <span class="nav-title">Staff & Reports</span>
+        <span class="nav-desc">RFID Staff & PDF / CSV Export</span>
+      </a>
+
+      <a href="import.html" class="nav-card">
+        <span class="nav-icon">📥</span>
+        <span class="nav-title">Import Data</span>
+        <span class="nav-desc">CSV / Excel Bulk Upload</span>
+      </a>
+
+      <a href="admin.html" class="nav-card" id="cardAdminLink">
+        <span class="nav-icon">🛡️</span>
+        <span class="nav-title">Admin Panel</span>
+        <span class="nav-desc">Roles, Overrides & Backups</span>
+      </a>
+    </section>
+
+  </main>
+
+  <!-- OPERATOR LOGIN MODAL -->
+  <div id="loginModal"

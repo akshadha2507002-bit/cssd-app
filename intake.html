@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CSSD Barcode Intake & OT Registration</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0f172a" />
+  <script src="https://unpkg.com/html5-qrcode"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #f1f5f9;
+      color: #0f172a;
+    }
+
+    /* Top Header */
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px;
+      background: #0f172a;
+      color: #fff;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 10px; }
+    .btn-back {
+      background: #334155;
+      color: #fff;
+      border: none;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      font-size: 0.9rem;
+    }
+    .user-pill {
+      text-align: right;
+      font-size: 0.85rem;
+    }
+    .user-pill span { color: #94a3b8; font-size: 0.75rem; }
+
+    /* Container */
+    .container {
+      max-width: 1050px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    .page-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .page-header h1 {
+      margin: 0;
+      font-size: 1.35rem;
+    }
+    .page-subtitle {
+      margin: 4px 0 0;
+      font-size: 0.85rem;
+      color: #64748b;
+    }
+
+    /* Mode Switcher (CSSD vs OT Auto-Register) */
+    .mode-switch {
+      display: flex;
+      background: #e2e8f0;
+      padding: 4px;
+      border-radius: 10px;
+      gap: 4px;
+    }
+    .mode-btn {
+      border: none;
+      background: transparent;
+      padding: 9px 14px;
+      border-radius: 8px;
+      font-weight: 700;
+      color: #334155;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+    .mode-btn.active {
+      background: #0f172a;
+      color: #fff;
+    }
+
+    /* Scanner Card */
+    .card {
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .scanner-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .btn-primary {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-secondary {
+      background: #e2e8f0;
+      color: #0f172a;
+      border: none;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-success {
+      background: #16a34a;
+      color: #fff;
+      border: none;
+      padding: 12px 18px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-success:active { transform: scale(0.98); }
+    .btn-danger-sm {
+      background: #ef4444;
+      color: #fff;
+      border: none;
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+
+    .toggle-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: #1e293b;
+      cursor: pointer;
+    }
+
+    .camera-box {
+      width: 100%;
+      max-width: 420px;
+      margin: 0 auto 14px;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 2px solid #2563eb;
+    }
+    .hidden { display: none !important; }
+
+    .scan-row {
+      display: flex;
+      gap: 8px;
+    }
+    .scan-row input {
+      flex: 1;
+      padding: 12px 14px;
+      font-size: 1.05rem;
+      border: 2px solid #94a3b8;
+      border-radius: 8px;
+      font-weight: 600;
+    }
+    .scan-row input:focus {
+      outline: none;
+      border-color: #2563eb;
+    }
+
+    /* Auto-Filled Preview Strip */
+    .autofill-box {
+      margin-top: 12px;
+      padding: 12px 14px;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .autofill-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-size: 0.9rem;
+      color: #1e3a8a;
+    }
+
+    /* Non-blocking Toast Banner */
+    .status-banner {
+      margin-top: 10px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      display: none;
+    }
+    .status-banner.ok { display: block; background: #dcfce7; color: #166534; }
+    .status-banner.err { display: block; background: #fee2e2; color: #991b1b; }
+
+    /* Table */
+    .queue-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .queue-header h2 {
+      margin: 0;
+      font-size: 1.05rem;
+    }
+    .table-wrap {
+      overflow-x: auto;
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    th, td {
+      padding: 11px 12px;
+      border-bottom: 1px solid #e2e8f0;
+      text-align: left;
+    }
+    th {
+      background: #f8fafc;
+      color: #334155;
+      font-weight: 700;
+    }
+    .badge-cssd {
+      background: #dbeafe;
+      color: #1e40af;
+      padding: 3px 8px;
+      border-radius: 12px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    .badge-ot {
+      background: #fef3c7;
+      color: #92400e;
+      padding: 3px 8px;
+      border-radius: 12px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    .badge-retired {
+      background: #fee2e2;
+      color: #991b1b;
+      padding: 3px 8px;
+      border-radius: 12px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="topbar-left">
+      <a href="index.html" class="btn-back">← Dashboard</a>
+      <strong>Barcode Intake & OT Scanner</strong>
+    </div>
+    <div class="user-pill">
+      <strong id="hdrUserName">Operator</strong><br />
+      <span id="hdrUserRole">CSSD Staff</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="page-header">
+      <div>
+        <h1>Barcode Scanning & Intake</h1>
+        <p class="page-subtitle">Auto-fills details, adds existing instruments in 1 click, and auto-registers OT scans</p>
+      </div>
+
+      <!-- Switch between CSSD Intake and OT Auto-Register -->
+      <div class="mode-switch">
+        <button type="button" class="mode-btn active" data-mode="CSSD">🏥 CSSD Intake</button>
+        <button type="button" class="mode-btn" data-mode="OT">🩺 OT Auto-Register</button>
+      </div>
+    </div>
+
+    <!-- SCANNER PANEL -->
+    <section class="card">
+      <div class="scanner-toolbar">
+        <button type="button" id="btnStartCam" class="btn-primary">📷 Scan with Camera</button>
+        <button type="button" id="btnStopCam" class="btn-secondary hidden">⏹ Stop Camera</button>
+
+        <label class="toggle-label">
+          <input type="checkbox" id="chkInstantScan" checked />
+          <span>Instant Add on Camera Scan</span>
+        </label>
+      </div>
+
+      <!-- Camera Viewfinder -->
+      <div id="cameraReader" class="camera-box hidden"></div>
+
+      <!-- External Handheld Scanner Input + Single-Click Direct Add -->
+      <div class="scan-row">
+        <input
+          type="text"
+          id="barcodeInput"
+          placeholder="Scan barcode via camera or external scanner..."
+          autofocus
+          autocomplete="off"
+        />
+        <button type="button" id="btnDirectAdd" class="btn-success">+ Add Directly</button>
+      </div>
+
+      <!-- Auto-Filled Instrument Details -->
+      <div id="autoFillBox" class="autofill-box hidden">
+        <div class="autofill-info">
+          <strong id="afName">—</strong>
+          <span id="afDetails">—</span>
+        </div>
+        <span id="afStatus" class="badge-cssd">Ready</span>
+      </div>
+
+      <div id="scanBanner" class="status-banner"></div>
+    </section>
+
+    <!-- INTAKE & OT LOG TABLE -->
+    <section>
+      <div class="queue-header">
+        <h2>Scanned Items Queue (<span id="queueCount">0</span>)</h2>
+        <button type="button" id="btnClearQueue" class="btn-secondary">Clear List</button>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Barcode</th>
+              <th>Instrument Name</th>
+              <th>Type</th>
+              <th>Source Mode</th>
+              <th>Cycles / Limit</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="intakeTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const KEYS = {
+      USER: 'cssd_current_user',
+      INSTRUMENTS: 'cssd_instruments',
+      QUEUE: 'cssd_intake_queue',
+      OT_LOGS: 'cssd_ot_logs'
+    };
+
+    let activeMode = 'CSSD'; // 'CSSD' or 'OT'
+    let qrScanner = null;
+    let lastCode = '';
+    let lastTime = 0;
+
+    function initPage() {
+      const user = JSON.parse(localStorage.getItem(KEYS.USER) || 'null');
+      if (user) {
+        document.getElementById('hdrUserName').textContent = user.name || 'Operator';
+        document.getElementById('hdrUserRole').textContent = user.role || 'CSSD Staff';
+      }
+      renderQueue();
+    }
+
+    function showBanner(msg, isError = false) {
+      const el = document.getElementById('scanBanner');
+      el.textContent = msg;
+      el.className = 'status-banner ' + (isError ? 'err' : 'ok');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => { el.className = 'status-banner'; }, 3000);
+    }
+
+    // Mode Toggle (CSSD Intake vs OT Auto-Registration)
+    document.querySelectorAll('.mode-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        activeMode = btn.dataset.mode;
+        document.getElementById('barcodeInput').focus();
+      });
+    });
+
+    // Auto-Fill Instrument Details on Input
+    const barcodeInput = document.getElementById('barcodeInput');
+    barcodeInput.addEventListener('input', () => {
+      fillPreview(barcodeInput.value.trim());
+    });
+
+    // External Handheld Scanner Support (Enter key)
+    barcodeInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        handleBarcodeScan(barcodeInput.value);
+      }
+    });
+
+    // Single-Click Direct Add (No confirmation popup)
+    document.getElementById('btnDirectAdd').addEventListener('click', () => {
+      handleBarcodeScan(barcodeInput.value);
+    });
+
+    function fillPreview(code) {
+      const box = document.getElementById('autoFillBox');
+      if (!code) {
+        box.classList.add('hidden');
+        return;
+      }
+
+      const instruments = JSON.parse(localStorage.getItem(KEYS.INSTRUMENTS) || '[]');
+      const inst = instruments.find(i => i.barcode.toLowerCase() === code.toLowerCase());
+      box.classList.remove('hidden');
+
+      if (inst) {
+        document.getElementById('afName').textContent = `${inst.name} (${inst.barcode})`;
+        document.getElementById('afDetails').textContent =
+          `Type: ${inst.type || 'General'} | Cycles: ${inst.cyclesUsed || 0} / ${inst.lifespanLimit}`;
+        const badge = document.getElementById('afStatus');
+        badge.textContent = inst.status;
+        badge.className = inst.status === 'Retired' ? 'badge-retired' : 'badge-cssd';
+      } else {
+        document.getElementById('afName').textContent = `New Barcode: ${code}`;
+        document.getElementById('afDetails').textContent =
+          activeMode === 'OT'
+            ? 'OT Mode: Will register automatically on website'
+            : 'Will auto-fill and add directly to intake';
+        const badge = document.getElementById('afStatus');
+        badge.textContent = 'Auto-Register';
+        badge.className = 'badge-ot';
+      }
+    }
+
+    // Core Scan Processor: Auto-fill, Direct Add (no popup), and OT Auto-Register
+    function handleBarcodeScan(raw) {
+      const code = (raw || '').trim();
+      if (!code) return;
+
+      // Prevent duplicate camera frame triggers within 1.5s
+      const now = Date.now();
+      if (code === lastCode && now - lastTime < 1500) return;
+      lastCode = code;
+      lastTime = now;
+
+      const instruments = JSON.parse(localStorage.getItem(KEYS.INSTRUMENTS) || '[]');
+      let inst = instruments.find(i => i.barcode.toLowerCase() === code.toLowerCase());
+
+      if (inst && inst.status === 'Retired') {
+        showBanner(`⛔ ${inst.name} (${inst.barcode}) is RETIRED and cannot be processed.`, true);
+        barcodeInput.value = '';
+        document.getElementById('autoFillBox').classList.add('hidden');
+        return;
+      }
+
+      // If instrument does not exist yet, auto-register it immediately
+      if (!inst) {
+        inst = {
+          id: 'INST-' + Date.now(),
+          barcode: code,
+          name: activeMode === 'OT' ? `OT Instrument ${code}` : `Instrument ${code}`,
+          type: 'General Surgical',
+          lifespanLimit: 100,
+          lifespanLocked: true,
+          cyclesUsed: 0,
+          status: activeMode === 'OT' ? 'In OT' : 'In Intake',
+          createdAt: new Date().toISOString()
+        };
+        instruments.push(inst);
+      } else {
+        inst.status = activeMode === 'OT' ? 'In OT' : 'In Intake';
+      }
+
+      localStorage.setItem(KEYS.INSTRUMENTS, JSON.stringify(instruments));
+
+      // OT Mode: Automatically record in OT Logs on the website
+      if (activeMode === 'OT') {
+        const otLogs = JSON.parse(localStorage.getItem(KEYS.OT_LOGS) || '[]');
+        otLogs.unshift({
+          barcode: inst.barcode,
+          name: inst.name,
+          type: inst.type,
+          date: new Date().toLocaleDateString(),
+          time: new Date().toLocaleTimeString()
+        });
+        localStorage.setItem(KEYS.OT_LOGS, JSON.stringify(otLogs));
+      }
+
+      // Add directly to queue (No confirmation popup)
+      const queue = JSON.parse(localStorage.getItem(KEYS.QUEUE) || '[]');
+      queue.unshift({
+        barcode: inst.barcode,
+        name: inst.name,
+        type: inst.type,
+        mode: activeMode,
+        cyclesUsed: inst.cyclesUsed || 0,
+        lifespanLimit: inst.lifespanLimit,
+        time: new Date().toLocaleTimeString()
+      });
+      localStorage.setItem(KEYS.QUEUE, JSON.stringify(queue));
+
+      showBanner(
+        activeMode === 'OT'
+          ? `✅ OT Auto-Registered: ${inst.name} (${inst.barcode})`
+          : `✅ Added Directly: ${inst.name} (${inst.barcode})`
+      );
+
+      barcodeInput.value = '';
+      document.getElementById('autoFillBox').classList.add('hidden');
+      barcodeInput.focus();
+      renderQueue();
+    }
+
+    // Mobile Camera Barcode Scanner
+    document.getElementById('btnStartCam').addEventListener('click', async () => {
+      const reader = document.getElementById('cameraReader');
+      if (!window.Html5Qrcode) {
+        showBanner('Camera scanner unavailable. Use external scanner or type barcode.', true);
+        return;
+      }
+
+      reader.classList.remove('hidden');
+      document.getElementById('btnStartCam').classList.add('hidden');
+      document.getElementById('btnStopCam').classList.remove('hidden');
+
+      qrScanner = new Html5Qrcode('cameraReader');
+      try {
+        await qrScanner.start(
+          { facingMode: 'environment' },
+          { fps: 10, qrbox: { width: 250, height: 150 } },
+          (decodedText) => {
+            barcodeInput.value = decodedText;
+            fillPreview(decodedText);
+            if (document.getElementById('chkInstantScan').checked) {
+              handleBarcodeScan(decodedText);
+            }
+          }
+        );
+      } catch (err) {
+        showBanner('Unable to access mobile camera. Check browser permissions.', true);
+        stopCamera();
+      }
+    });
+
+    document.getElementById('btnStopCam').addEventListener('click', stopCamera);
+
+    async function stopCamera() {
+      if (qrScanner) {
+        try {
+          await qrScanner.stop();
+          qrScanner.clear();
+        } catch (_) {}
+        qrScanner = null;
+      }
+      document.getElementById('cameraReader').classList.add('hidden');
+      document.getElementById('btnStartCam').classList.remove('hidden');
+      document.getElementById('btnStopCam').classList.add('hidden');
+    }
+
+    // Render Scanned Queue
+    function renderQueue() {
+      const queue = JSON.parse(localStorage.getItem(KEYS.QUEUE) || '[]');
+      document.getElementById('queueCount').textContent = queue.length;
+      const tbody = document.getElementById('intakeTableBody');
+
+      if (queue.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" style="color:#64748b;">No items scanned yet.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = queue.map((item, idx) => `
+        <tr>
+          <td>${item.time}</td>
+          <td><strong>${item.barcode}</strong></td>
+          <td>${item.name}</td>
+          <td>${item.type}</td>
+          <td><span class="${item.mode === 'OT' ? 'badge-ot' : 'badge-cssd'}">${item.mode}</span></td>
+          <td>${item.cyclesUsed} / ${item.lifespanLimit}</td>
+          <td><button type="button" class="btn-danger-sm" onclick="removeItem(${idx})">✕</button></td>
+        </tr>
+      `).join('');
+    }
+
+    function removeItem(idx) {
+      const queue = JSON.parse(localStorage.getItem(KEYS.QUEUE) || '[]');
+      queue.splice(idx, 1);
+      localStorage.setItem(KEYS.QUEUE, JSON.stringify(queue));
+      renderQueue();
+    }
+
+    document.getElementById('btnClearQueue').addEventListener('click', () => {
+      localStorage.setItem(KEYS.QUEUE, '[]');
+      renderQueue();
+    });
+
+    document.addEventListener('DOMContentLoaded', initPage);
+  </script>
+</body>
+</html>
