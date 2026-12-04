@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CSSD Instrument Inventory & Lifecycle</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0f172a" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #f1f5f9;
+      color: #0f172a;
+    }
+
+    /* Top Header */
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px;
+      background: #0f172a;
+      color: #fff;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 10px; }
+    .btn-back {
+      background: #334155;
+      color: #fff;
+      border: none;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      font-size: 0.9rem;
+    }
+    .user-pill {
+      text-align: right;
+      font-size: 0.85rem;
+    }
+    .user-pill span { color: #94a3b8; font-size: 0.75rem; }
+
+    /* Container */
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    .page-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .page-header h1 {
+      margin: 0;
+      font-size: 1.35rem;
+    }
+    .page-subtitle {
+      margin: 4px 0 0;
+      font-size: 0.85rem;
+      color: #64748b;
+    }
+
+    /* Form Card */
+    .card {
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 18px;
+    }
+    .card.hidden, .panel.hidden { display: none; }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+    }
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .form-group label {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: #334155;
+    }
+    .form-group input, .form-group select {
+      padding: 10px 12px;
+      border: 1px solid #94a3b8;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      background: #fff;
+    }
+    .type-row {
+      display: flex;
+      gap: 6px;
+    }
+    .type-row select { flex: 1; }
+
+    .field-hint {
+      font-size: 0.75rem;
+      color: #b45309;
+      font-weight: 600;
+    }
+
+    .btn-primary {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-secondary {
+      background: #e2e8f0;
+      color: #0f172a;
+      border: none;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-sm {
+      background: #0f172a;
+      color: #fff;
+      border: none;
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Banner */
+    .status-banner {
+      margin-bottom: 14px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      display: none;
+    }
+    .status-banner.ok { display: block; background: #dcfce7; color: #166534; }
+    .status-banner.err { display: block; background: #fee2e2; color: #991b1b; }
+
+    /* Tabs & Filter */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .tabs {
+      display: flex;
+      gap: 8px;
+    }
+    .tab-btn {
+      padding: 10px 16px;
+      border: none;
+      background: #e2e8f0;
+      color: #334155;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: #0f172a;
+      color: #fff;
+    }
+    .search-box {
+      padding: 9px 12px;
+      border: 1px solid #94a3b8;
+      border-radius: 8px;
+      min-width: 220px;
+      font-size: 0.9rem;
+    }
+
+    /* Table */
+    .table-wrap {
+      overflow-x: auto;
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    th, td {
+      padding: 12px;
+      border-bottom: 1px solid #e2e8f0;
+      text-align: left;
+    }
+    th {
+      background: #f8fafc;
+      color: #334155;
+      font-weight: 700;
+    }
+
+    .lifespan-locked {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-weight: 700;
+      color: #1e293b;
+      user-select: none;
+    }
+    .progress-bg {
+      width: 110px;
+      height: 6px;
+      background: #e2e8f0;
+      border-radius: 4px;
+      overflow: hidden;
+      margin-top: 5px;
+    }
+    .progress-fill {
+      height: 100%;
+      background: #2563eb;
+    }
+    .progress-fill.warn { background: #f59e0b; }
+
+    .badge-active {
+      background: #dcfce7;
+      color: #166534;
+      padding: 3px 8px;
+      border-radius: 12px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    .badge-retired {
+      background: #fee2e2;
+      color: #991b1b;
+      padding: 3px 8px;
+      border-radius: 12px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    .retire-alert {
+      background: #fef2f2;
+      border-left: 4px solid #ef4444;
+      padding: 10px 14px;
+      color: #991b1b;
+      font-size: 0.85rem;
+      border-radius: 6px;
+      margin-bottom: 12px;
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="topbar-left">
+      <a href="index.html" class="btn-back">← Dashboard</a>
+      <strong>Instrument Inventory</strong>
+    </div>
+    <div class="user-pill">
+      <strong id="hdrUserName">Operator</strong><br />
+      <span id="hdrUserRole">CSSD Staff</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="page-header">
+      <div>
+        <h1>Instruments & Lifespan Tracking</h1>
+        <p class="page-subtitle">Manage instrument types, locked usage-cycle limits, and automatic retirement</p>
+      </div>
+      <button type="button" class="btn-primary" id="btnToggleForm">+ Register Instrument</button>
+    </div>
+
+    <div id="instBanner" class="status-banner"></div>
+
+    <!-- REGISTER INSTRUMENT FORM -->
+    <form id="addInstrumentForm" class="card">
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="instBarcode">Barcode / Matrix ID *</label>
+          <input type="text" id="instBarcode" placeholder="Scan or enter barcode" required />
+        </div>
+
+        <div class="form-group">
+          <label for="instName">Instrument Name *</label>
+          <input type="text" id="instName" placeholder="e.g. Mayo Scissors 17cm" required />
+        </div>
+
+        <!-- Type of Instrument Dropdown + Add New Type -->
+        <div class="form-group">
+          <label for="instTypeSelect">Type of Instrument *</label>
+          <div class="type-row">
+            <select id="instTypeSelect" required></select>
+            <button type="button" id="btnAddNewType" class="btn-secondary" title="Add New Instrument Type">+ New</button>
+          </div>
+        </div>
+
+        <!-- Lifespan (Read-Only once set) -->
+        <div class="form-group">
+          <label for="instLifespan">Lifespan (Max Usage Cycles) *</label>
+          <input type="number" id="instLifespan" min="1" max="10000" value="100" required />
+          <span class="field-hint">🔒 Read-only once saved (cannot be edited)</span>
+        </div>
+      </div>
+
+      <div style="margin-top: 14px; text-align: right;">
+        <button type="submit" class="btn-primary">Save Instrument</button>
+      </div>
+    </form>
+
+    <!-- TABS & SEARCH -->
+    <div class="toolbar">
+      <div class="tabs">
+        <button type="button" class="tab-btn active" data-panel="activePanel">
+          ✅ Active (<span id="activeCount">0</span>)
+        </button>
+        <button type="button" class="tab-btn" data-panel="retiredPanel">
+          ♻️ Retire List (<span id="retiredCount">0</span>)
+        </button>
+      </div>
+      <input type="text" id="instFilterInput" class="search-box" placeholder="Filter by barcode, name, or type..." />
+    </div>
+
+    <!-- ACTIVE INSTRUMENTS TABLE -->
+    <section id="activePanel" class="panel">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Barcode</th>
+              <th>Instrument Name</th>
+              <th>Type of Instrument</th>
+              <th>Lifespan Usage (Read-Only)</th>
+              <th>Status</th>
+              <th>Log Cycle</th>
+            </tr>
+          </thead>
+          <tbody id="activeInstBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- RETIRED INSTRUMENTS TABLE -->
+    <section id="retiredPanel" class="panel hidden">
+      <div class="retire-alert">
+        Instruments listed below have reached 100% of their usage-cycle lifespan and were automatically moved to the Retire list.
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Barcode</th>
+              <th>Instrument Name</th>
+              <th>Type of Instrument</th>
+              <th>Final Cycles / Lifespan</th>
+              <th>Retired Date</th>
+            </tr>
+          </thead>
+          <tbody id="retiredInstBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const KEYS = {
+      USER: 'cssd_current_user',
+      INSTRUMENTS: 'cssd_instruments',
+      TYPES: 'cssd_instrument_types'
+    };
+
+    const DEFAULT_TYPES = [
+      'Forceps',
+      'Scissors',
+      'Retractor',
+      'Needle Holder',
+      'Clamp / Hemostat',
+      'Endoscopic / Laparoscopic',
+      'Orthopedic Power / Drill',
+      'Micro-Surgical'
+    ];
+
+    function initPage() {
+      const user = JSON.parse(localStorage.getItem(KEYS.USER) || 'null');
+      if (user) {
+        document.getElementById('hdrUserName').textContent = user.name || 'Operator';
+        document.getElementById('hdrUserRole').textContent = user.role || 'CSSD Staff';
+      }
+      loadInstrumentTypes();
+      renderTables();
+    }
+
+    function showBanner(msg, isError = false) {
+      const el = document.getElementById('instBanner');
+      el.textContent = msg;
+      el.className = 'status-banner ' + (isError ? 'err' : 'ok');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => { el.className = 'status-banner'; }, 3500);
+    }
+
+    // 1. Load & Add Instrument Types
+    function loadInstrumentTypes() {
+      let types = JSON.parse(localStorage.getItem(KEYS.TYPES) || 'null');
+      if (!types || !Array.isArray(types) || types.length === 0) {
+        types = [...DEFAULT_TYPES];
+        localStorage.setItem(KEYS.TYPES, JSON.stringify(types));
+      }
+      const select = document.getElementById('instTypeSelect');
+      select.innerHTML = types.map(t => `<option value="${t}">${t}</option>`).join('');
+    }
+
+    document.getElementById('btnAddNewType').addEventListener('click', () => {
+      const input = prompt('Enter new Type of Instrument:');
+      if (!input || !input.trim()) return;
+      const clean = input.trim();
+      const types = JSON.parse(localStorage.getItem(KEYS.TYPES) || '[]');
+      if (!types.some(t => t.toLowerCase() === clean.toLowerCase())) {
+        types.push(clean);
+        localStorage.setItem(KEYS.TYPES, JSON.stringify(types));
+      }
+      loadInstrumentTypes();
+      document.getElementById('instTypeSelect').value = clean;
+      showBanner(`Added new instrument type: ${clean}`);
+    });
+
+    // 2. Save Instrument (Lifespan Limit is locked/read-only once saved)
+    document.getElementById('addInstrumentForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const barcode = document.getElementById('instBarcode').value.trim();
+      const name = document.getElementById('instName').value.trim();
+      const type = document.getElementById('instTypeSelect').value;
+      const lifespanLimit = Math.max(1, parseInt(document.getElementById('instLifespan').value, 10));
+
+      const instruments = JSON.parse(localStorage.getItem(KEYS.INSTRUMENTS) || '[]');
+      if (instruments.some(i => i.barcode.toLowerCase() === barcode.toLowerCase())) {
+        showBanner(`Barcode "${barcode}" already exists in inventory.`, true);
+        return;
+      }
+
+      instruments.push({
+        id: 'INST-' + Date.now(),
+        barcode,
+        name,
+        type,
+        lifespanLimit,        // Immutable once set
+        lifespanLocked: true, // Enforces read-only state
+        cyclesUsed: 0,
+        status: 'Available',
+        createdAt: new Date().toISOString(),
+        retiredAt: null
+      });
+
+      localStorage.setItem(KEYS.INSTRUMENTS, JSON.stringify(instruments));
+      e.target.reset();
+      document.getElementById('instLifespan').value = 100;
+      renderTables();
+      showBanner(`Registered ${name} (${barcode}) with locked lifespan of ${lifespanLimit} cycles.`);
+    });
+
+    // 3. Increment Cycle & Auto-Move to Retire List at Lifespan Limit
+    function logCycle(barcode) {
+      const instruments = JSON.parse(localStorage.getItem(KEYS.INSTRUMENTS) || '[]');
+      const idx = instruments.findIndex(i => i.barcode === barcode);
+      if (idx === -1) return;
+
+      const inst = instruments[idx];
+      if (inst.status === 'Retired') return;
+
+      inst.cyclesUsed = (inst.cyclesUsed || 0) + 1;
+
+      if (inst.cyclesUsed >= inst.lifespanLimit) {
+        inst.cyclesUsed = inst.lifespanLimit;
+        inst.status = 'Retired';
+        inst.retiredAt = new Date().toLocaleDateString();
+        showBanner(`♻️ ${inst.name} (${inst.barcode}) reached ${inst.lifespanLimit} cycles and moved to Retire list.`, true);
+      } else {
+        showBanner(`Cycle logged for ${inst.name}: ${inst.cyclesUsed} / ${inst.lifespanLimit}`);
+      }
+
+      instruments[idx] = inst;
+      localStorage.setItem(KEYS.INSTRUMENTS, JSON.stringify(instruments));
+      renderTables();
+    }
+
+    // 4. Render Active & Retired Tables
+    function renderTables() {
+      const instruments = JSON.parse(localStorage.getItem(KEYS.INSTRUMENTS) || '[]');
+      const filter = (document.getElementById('instFilterInput').value || '').trim().toLowerCase();
+
+      // Auto-sync any instrument that has reached lifespan
+      let dirty = false;
+      instruments.forEach(inst => {
+        if (inst.status !== 'Retired' && (inst.cyclesUsed || 0) >= (inst.lifespanLimit || 1)) {
+          inst.status = 'Retired';
+          inst.retiredAt = inst.retiredAt || new Date().toLocaleDateString();
+          dirty = true;
+        }
+      });
+      if (dirty) localStorage.setItem(KEYS.INSTRUMENTS, JSON.stringify(instruments));
+
+      const matchesFilter = (i) =>
+        !filter ||
+        (i.barcode || '').toLowerCase().includes(filter) ||
+        (i.name || '').toLowerCase().includes(filter) ||
+        (i.type || '').toLowerCase().includes(filter);
+
+      const activeList = instruments.filter(i => i.status !== 'Retired' && matchesFilter(i));
+      const retiredList = instruments.filter(i => i.status === 'Retired' && matchesFilter(i));
+
+      document.getElementById('activeCount').textContent = instruments.filter(i => i.status !== 'Retired').length;
+      document.getElementById('retiredCount').textContent = instruments.filter(i => i.status === 'Retired').length;
+
+      const activeBody = document.getElementById('activeInstBody');
+      if (activeList.length === 0) {
+        activeBody.innerHTML = '<tr><td colspan="6" style="color:#64748b;">No active instruments found.</td></tr>';
+      } else {
+        activeBody.innerHTML = activeList.map(inst => {
+          const pct = Math.min(100, Math.round(((inst.cyclesUsed || 0) / inst.lifespanLimit) * 100));
+          return `
+            <tr>
+              <td><strong>${inst.barcode}</strong></td>
+              <td>${inst.name}</td>
+              <td>${inst.type || 'General'}</td>
+              <td>
+                <div class="lifespan-locked" title="Lifespan limit is read-only and cannot be edited">
+                  🔒 ${inst.cyclesUsed || 0} / ${inst.lifespanLimit} cycles
+                </div>
+                <div class="progress-bg">
+                  <div class="progress-fill ${pct >= 80 ? 'warn' : ''}" style="width:${pct}%"></div>
+                </div>
+              </td>
+              <td><span class="badge-active">${inst.status}</span></td>
+              <td>
+                <button type="button" class="btn-sm" onclick="logCycle('${inst.barcode}')">+1 Cycle</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      const retiredBody = document.getElementById('retiredInstBody');
+      if (retiredList.length === 0) {
+        retiredBody.innerHTML = '<tr><td colspan="5" style="color:#64748b;">No retired instruments.</td></tr>';
+      } else {
+        retiredBody.innerHTML = retiredList.map(inst => `
+          <tr>
+            <td><strong>${inst.barcode}</strong></td>
+            <td>${inst.name}</td>
+            <td>${inst.type || 'General'}</td>
+            <td><span class="lifespan-locked">🔒 ${inst.cyclesUsed} / ${inst.lifespanLimit} cycles</span></td>
+            <td>${inst.retiredAt || '-'}</td>
+          </tr>
+        `).join('');
+      }
+    }
+
+    // 5. UI Event Listeners (Toggle Form, Tabs, Search Filter)
+    document.getElementById('btnToggleForm').addEventListener('click', () => {
+      document.getElementById('addInstrumentForm').classList.toggle('hidden');
+    });
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.panel').forEach(p => p.classList.add('hidden'));
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.panel).classList.remove('hidden');
+      });
+    });
+
+    document.getElementById('instFilterInput').addEventListener('input', renderTables);
+
+    initPage();
+  </script>
+</body>
+</html>
