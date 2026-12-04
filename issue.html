@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CSSD Sterile Issue & Dispatch</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0f172a" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #f1f5f9;
+      color: #0f172a;
+    }
+
+    /* Top Header */
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px;
+      background: #0f172a;
+      color: #fff;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 10px; }
+    .btn-back {
+      background: #334155;
+      color: #fff;
+      border: none;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      font-size: 0.9rem;
+    }
+    .user-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.85rem;
+    }
+    .user-pill span { color: #94a3b8; font-size: 0.75rem; }
+
+    /* Container */
+    .container {
+      max-width: 1050px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    .card {
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .card h2, .card h3 {
+      margin: 0 0 12px;
+      font-size: 1.05rem;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .form-group label {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: #334155;
+    }
+    .form-group input, .form-group select {
+      padding: 11px 12px;
+      border: 1px solid #94a3b8;
+      border-radius: 8px;
+      font-size: 1rem;
+      background: #fff;
+    }
+
+    .scan-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .scan-row input {
+      flex: 1;
+      padding: 12px;
+      border: 2px solid #2563eb;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 600;
+    }
+
+    .btn-primary {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      padding: 12px 18px;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-success {
+      background: #16a34a;
+      color: #fff;
+      border: none;
+      padding: 12px 18px;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 1rem;
+      width: 100%;
+    }
+    .btn-sm {
+      background: #0f172a;
+      color: #fff;
+      border: none;
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-danger-sm {
+      background: #ef4444;
+      color: #fff;
+      border: none;
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+
+    .status-banner {
+      margin-top: 10px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      display: none;
+    }
+    .status-banner.ok { display: block; background: #dcfce7; color: #166534; }
+    .status-banner.err { display: block; background: #fee2e2; color: #991b1b; }
+
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    th, td {
+      padding: 10px 12px;
+      border-bottom: 1px solid #e2e8f0;
+      text-align: left;
+    }
+    th { background: #f8fafc; color: #334155; }
+
+    .badge-sterile {
+      background: #dcfce7;
+      color: #166534;
+      padding: 3px 8px;
+      border-radius: 12px;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="topbar-left">
+      <a href="index.html" class="btn-back">← Dashboard</a>
+      <strong>Sterile Issue & OT Dispatch</strong>
+    </div>
+    <div class="user-pill">
+      <div>
+        <strong id="hdrUserName">Operator</strong><br />
+        <span id="hdrUserRole">CSSD Staff</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- DISPATCH DESTINATION & SCANNER -->
+    <section class="card">
+      <h2>1. Issue Sterile Sets / Instruments</h2>
+      <div class="grid-2">
+        <div class="form-group">
+          <label for="issueDept">Destination Ward / OT *</label>
+          <select id="issueDept">
+            <option value="OT-1 (General Surgery)">OT-1 (General Surgery)</option>
+            <option value="OT-2 (Orthopedics)">OT-2 (Orthopedics)</option>
+            <option value="OT-3 (Cardiac / Neuro)">OT-3 (Cardiac / Neuro)</option>
+            <option value="Emergency / Trauma">Emergency / Trauma</option>
+            <option value="ICU / Ward">ICU / Ward</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="issueReceiver">Received By (OT Staff Name / ID) *</label>
+          <input type="text" id="issueReceiver" placeholder="Scan staff badge or enter name" required />
+        </div>
+      </div>
+
+      <!-- Barcode Scan / Direct Add -->
+      <div class="scan-row">
+        <input
+          type="text"
+          id="issueBarcodeInput"
+          placeholder="Scan Sterile Set / Instrument Barcode..."
+          autofocus
+          autocomplete="off"
+        />
+        <button type="button" id="btnAddIssueItem" class="btn-primary">+ Add to Dispatch</button>
+      </div>
+
+      <div id="issueBanner" class="status-banner"></div>
+    </section>
+
+    <!-- AVAILABLE STERILIZATION SETS (1-CLICK ADD) -->
+    <section class="card">
+      <h3>2. Ready Sterilization Sets (Tap to Add)</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Set / Batch ID</th>
+              <th>Instrument / Barcode</th>
+              <th>Machine & Cycle</th>
+              <th>Sterilized At</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="readySetsBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- CURRENT DISPATCH CART -->
+    <section class="card">
+      <h3>3. Dispatch Cart (<span id="cartCount">0</span> items)</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Barcode / Set ID</th>
+              <th>Name</th>
+              <th>Batch #</th>
+              <th>Status</th>
+              <th>Remove</th>
+            </tr>
+          </thead>
+          <tbody id="dispatchCartBody"></tbody>
+        </table>
+      </div>
+      <div style="margin-top: 14px;">
+        <button type="button" id="btnConfirmIssue" class="btn-success">
+          ✅ Confirm & Issue to Selected OT / Ward
+        </button>
+      </div>
+    </section>
+
+    <!-- RECENT ISSUE LOG -->
+    <section class="card">
+      <h3>Recent Dispatch History</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date & Time</th>
+              <th>Destination</th>
+              <th>Items Issued</th>
+              <th>Issued By</th>
+              <th>Received By</th>
+            </tr>
+          </thead>
+          <tbody id="issueHistoryBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    const KEYS = {
+      USER: 'cssd_current_user',
+      INSTRUMENTS: 'cssd_instruments',
+      STERILE_SETS: 'cssd_sterilization_sets',
+      ISSUE_LOGS: 'cssd_issue_logs'
+    };
+
+    let dispatchCart = [];
+
+    function initPage() {
+      const user = JSON.parse(localStorage.getItem(KEYS.USER) || 'null');
+      if (user) {
+        document.getElementById('hdrUserName').textContent = user.name || 'Operator';
+        document.getElementById('hdrUserRole').textContent = user.role || 'CSSD Staff';
+      }
+      renderReadySets();
+      renderDispatchCart();
+      renderIssueHistory();
+    }
+
+    function showBanner(msg, isError = false) {
+      const el = document.getElementById('issueBanner');
+      el.textContent = msg;
+      el.className = 'status-banner ' + (isError ? 'err' : 'ok');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => { el.className = 'status-banner'; }, 3000);
+    }
+
+    // Load items marked sterile from Sterilization Set or Available Instruments
+    function renderReadySets() {
+      const sets = JSON.parse(localStorage.getItem(KEYS.STERILE_SETS) || '[]');
+      const instruments = JSON.parse(localStorage.getItem(KEYS.INSTRUMENTS) || '[]');
+      const tbody = document.getElementById('readySetsBody');
+
+      const readyItems = [
+        ...sets.filter(s => s.status !== 'Issued').map(s => ({
+          id: s.setId || s.barcode,
+          barcode: s.barcode,
+          name: s.instrumentName || s.name || s.barcode,
+          batch: s.batchId || 'AUTO-BATCH',
+          machine: s.machine || 'Autoclave',
+          time: s.completedAt || 'Ready'
+        })),
+        ...instruments.filter(i => i.status === 'Sterile').map(i => ({
+          id: i.barcode,
+          barcode: i.barcode,
+          name: i.name,
+          batch: i.lastBatchId || 'VERIFIED',
+          machine: i.lastMachine || 'Autoclave',
+          time: i.lastSterilized || 'Ready'
+        }))
+      ];
+
+      if (readyItems.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" style="color:#64748b;">No sterile sets waiting. You can also scan any active instrument barcode above.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = readyItems.map(item => `
+        <tr>
+          <td><strong>${item.id}</strong></td>
+          <td>${item.name} (${item.barcode})</td>
+          <td>${item.machine} (${item.batch})</td>
+          <td><span class="badge-sterile">${item.time}</span></td>
+          <td>
+            <button type="button" class="btn-sm" onclick="addBarcodeToCart('${item.barcode}')">+ Add</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function addBarcodeToCart(rawCode) {
+      const code = rawCode.trim();
+      if (!code) return;
+
+      const instruments = JSON.parse(localStorage.getItem(KEYS.INSTRUMENTS) || '[]');
+      const sets = JSON.parse(localStorage.getItem(KEYS.STERILE_SETS) || '[]');
+
+      const inst = instruments.find(i => i.barcode.toLowerCase() === code.toLowerCase());
+      const setItem = sets.find(s => (s.barcode || '').toLowerCase() === code.toLowerCase() || (s.setId || '').toLowerCase() === code.toLowerCase());
+
+      if (inst && inst.status === 'Retired') {
+        showBanner(`⛔ ${inst.name} (${inst.barcode}) is RETIRED and blocked from issue.`, true);
+        return;
+      }
+
+      if (dispatchCart.some(c => c.barcode.toLowerCase() === code.toLowerCase())) {
+        showBanner(`Already in dispatch cart: ${code}`, true);
+        return;
+      }
+
+      const entry = {
+        barcode: inst ? inst.barcode : (setItem ? setItem.barcode : code),
+        name: inst ? inst.name : (setItem ? setItem.name : `Instrument ${code}`),
+        batch: setItem ? setItem.batchId : (inst?.lastBatchId || 'DIRECT-ISSUE'),
+        status: 'Sterile Ready'
+      };
+
+      dispatchCart.push(entry);
+      renderDispatchCart();
+      showBanner(`✅ Added ${entry.name} (${entry.barcode}) to dispatch cart.`);
+    }
+
+    function renderDispatchCart() {
+      document.getElementById('cartCount').textContent = dispatchCart.length;
+      const tbody = document.getElementById('dispatchCartBody');
+
+      if (dispatchCart.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" style="color:#64748b;">Scan barcodes above to add items to this dispatch.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = dispatchCart.map((item, idx) => `
+        <tr>
+          <td><strong>${item.barcode}</strong></td>
+          <td>${item.name}</td>
+          <td>${item.batch}</td>
+          <td><span class="badge-sterile">${item.status}</span></td>
+          <td><button type="button" class="btn-danger-sm" onclick="removeCartItem(${idx})">✕</button></td>
+        </tr>
+      `).join('');
+    }
+
+    function removeCartItem(idx) {
+      dispatchCart.splice(idx, 1);
+      renderDispatchCart();
+    }
+
+    // Barcode Input Listeners (External Scanner Enter + Button Click)
+    const barcodeInput = document.getElementById('issueBarcodeInput');
+    barcodeInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        addBarcodeToCart(barcodeInput.value);
+        barcodeInput.value = '';
+      }
+    });
+
+    document.getElementById('btnAddIssueItem').addEventListener('click', () => {
+      addBarcodeToCart(barcodeInput.value);
+      barcodeInput.value = '';
+      barcodeInput.focus();
+    });
+
+    // Confirm Issue & Update Instrument + Sterilization Set States
+    document.getElementById('btnConfirmIssue').addEventListener('click', () => {
+      if (dispatchCart.length === 0) {
+        showBanner('Add at least one sterile item before confirming issue.', true);
+        return;
+      }
+
+      const dept = document.getElementById('issueDept').value;
+      const receiver = document.getElementById('issueReceiver').value.trim() || 'OT Staff';
+      const user = JSON.parse(localStorage.getItem(KEYS.USER) || '{"name":"CSSD Tech"}');
+
+      const instruments = JSON.parse(localStorage.getItem(KEYS.INSTRUMENTS) || '[]');
+      const sets = JSON.parse(localStorage.getItem(KEYS.STERILE_SETS) || '[]');
+
+      dispatchCart.forEach(item => {
+        const inst = instruments.find(i => i.barcode.toLowerCase() === item.barcode.toLowerCase());
+        if (inst) {
+          inst.status = `Issued (${dept})`;
+        }
+        const sObj = sets.find(s => (s.barcode || '').toLowerCase() === item.barcode.toLowerCase());
+        if (sObj) {
+          sObj.status = 'Issued';
+        }
+      });
+
+      localStorage.setItem(KEYS.INSTRUMENTS, JSON.stringify(instruments));
+      localStorage.setItem(KEYS.STERILE_SETS, JSON.stringify(sets));
+
+      const logs = JSON.parse(localStorage.getItem(KEYS.ISSUE_LOGS) || '[]');
+      logs.unshift({
+        timestamp: new Date().toLocaleString(),
+        department: dept,
+        items: dispatchCart.map(i => `${i.name} (${i.barcode})`).join(', '),
+        count: dispatchCart.length,
+        issuedBy: user.name,
+        receivedBy: receiver
+      });
+      localStorage.setItem(KEYS.ISSUE_LOGS, JSON.stringify(logs));
+
+      dispatchCart = [];
+      document.getElementById('issueReceiver').value = '';
+      renderDispatchCart();
+      renderReadySets();
+      renderIssueHistory();
+      showBanner(`✅ Issued ${logs[0].count} item(s) to ${dept}.`);
+    });
+
+    function renderIssueHistory() {
+      const logs = JSON.parse(localStorage.getItem(KEYS.ISSUE_LOGS) || '[]');
+      const tbody = document.getElementById('issueHistoryBody');
+      tbody.innerHTML = logs.slice(0, 20).map(l => `
+        <tr>
+          <td>${l.timestamp}</td>
+          <td><strong>${l.department}</strong></td>
+          <td>${l.items}</td>
+          <td>${l.issuedBy}</td>
+          <td>${l.receivedBy}</td>
+        </tr>
+      `).join('');
+    }
+
+    document.addEventListener('DOMContentLoaded', initPage);
+  </script>
+</body>
+</html>
