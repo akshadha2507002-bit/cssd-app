@@ -1,0 +1,57 @@
+<!-- 1. TOP-RIGHT USER HEADER -->
+<header class="cssd-topbar">
+  <div class="brand-title">CSSD Tracker</div>
+  
+  <!-- Global Live Search -->
+  <div class="global-search-wrapper">
+    <input 
+      type="text" 
+      id="globalSearchInput" 
+      placeholder="Search instruments, staff, batches..." 
+      autocomplete="off"
+    />
+    <div id="globalSearchResults" class="search-dropdown hidden"></div>
+  </div>
+
+  <!-- Top-Right User Profile & Logout -->
+  <div class="user-badge" id="userProfileArea">
+    <div class="user-info">
+      <span id="headerUserName" class="user-name">Guest</span>
+      <span id="headerUserRole" class="user-role">Staff</span>
+    </div>
+    <button id="btnLogout" class="btn-logout" title="Logout">Logout</button>
+  </div>
+</header>
+
+<!-- 2. SIMPLIFIED MOBILE-FIRST DASHBOARD CARDS -->
+<section id="dashboardView" class="dashboard-grid">
+  <button class="dash-card" onclick="navigateTo('scan')">
+    <span class="dash-icon">📷</span>
+    <span class="dash-title">Quick Scan</span>
+    <span class="dash-sub">OT / CSSD Barcode & RFID</span>
+  </button>
+
+  <button class="dash-card" onclick="navigateTo('instruments')">
+    <span class="dash-icon">✂️</span>
+    <span class="dash-title">Instruments</span>
+    <span class="dash-sub" id="dashInstCount">0 Active / 0 Retired</span>
+  </button>
+
+  <button class="dash-card" onclick="navigateTo('sterilization')">
+    <span class="dash-icon">♨️</span>
+    <span class="dash-title">Sterilization</span>
+    <span class="dash-sub" id="dashBatchCount">0 Active Cycles</span>
+  </button>
+
+  <button class="dash-card" onclick="navigateTo('staff')">
+    <span class="dash-icon">🪪</span>
+    <span class="dash-title">Staff & Reports</span>
+    <span class="dash-sub">PDF / Excel Exports</span>
+  </button>
+
+  <button class="dash-card" onclick="navigateTo('import')">
+    <span class="dash-icon">📥</span>
+    <span class="dash-title">Import Data</span>
+    <span class="dash-sub">CSV / Excel Bulk Upload</span>
+  </button>
+</section>
