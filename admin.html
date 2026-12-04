@@ -1,0 +1,147 @@
+<section id="adminView" class="admin-container hidden">
+  <div class="admin-header">
+    <div>
+      <h2>Admin Control Panel</h2>
+      <p class="admin-subtitle">Manage staff permissions, autoclaves/washers, retired instruments, and backups</p>
+    </div>
+    <div class="admin-header-actions">
+      <button class="btn-secondary" onclick="exportFullSystemBackup()">💾 Backup JSON</button>
+      <label class="btn-secondary" style="cursor:pointer;">
+        📂 Restore JSON
+        <input type="file" id="restoreBackupInput" accept=".json" hidden />
+      </label>
+    </div>
+  </div>
+
+  <!-- Admin Summary KPIs -->
+  <div class="admin-kpi-row">
+    <div class="kpi-box">
+      <span class="kpi-label">Total Staff</span>
+      <span class="kpi-value" id="admTotalStaff">0</span>
+    </div>
+    <div class="kpi-box">
+      <span class="kpi-label">Sterilization Machines</span>
+      <span class="kpi-value" id="admTotalMachines">0</span>
+    </div>
+    <div class="kpi-box">
+      <span class="kpi-label">Retired Instruments</span>
+      <span class="kpi-value" id="admTotalRetired">0</span>
+    </div>
+    <div class="kpi-box">
+      <span class="kpi-label">Audit Events</span>
+      <span class="kpi-value" id="admTotalLogs">0</span>
+    </div>
+  </div>
+
+  <!-- Admin Navigation Tabs -->
+  <div class="admin-tabs">
+    <button class="admin-tab active" data-tab="usersTab">👥 Staff & Roles</button>
+    <button class="admin-tab" data-tab="machinesTab">⚙️ Machinery Inventory</button>
+    <button class="admin-tab" data-tab="retiredTab">♻️ Retired Instruments</button>
+    <button class="admin-tab" data-tab="auditTab">📋 Audit Log</button>
+  </div>
+
+  <!-- TAB 1: STAFF & ROLE MANAGEMENT -->
+  <div id="usersTab" class="admin-tab-panel">
+    <form id="adminAddStaffForm" class="admin-inline-form">
+      <input type="text" id="admStaffName" placeholder="Full Name" required />
+      <input type="text" id="admStaffId" placeholder="Employee ID (e.g. EMP-01)" required />
+      <input type="text" id="admStaffRfid" placeholder="RFID Tag UID (Optional)" />
+      <select id="admStaffRole" required>
+        <option value="CSSD Tech">CSSD Tech</option>
+        <option value="OT Nurse">OT Nurse</option>
+        <option value="Supervisor">Supervisor</option>
+        <option value="Admin">Admin</option>
+      </select>
+      <button type="submit" class="btn-primary">+ Add User</button>
+    </form>
+
+    <div class="table-responsive">
+      <table class="admin-table">
+        <thead>
+          <tr>
+            <th>Emp ID</th>
+            <th>Name</th>
+            <th>RFID UID</th>
+            <th>Role</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="adminStaffTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- TAB 2: MACHINERY INVENTORY (Autoclaves, Washers, Plasma) -->
+  <div id="machinesTab" class="admin-tab-panel hidden">
+    <form id="adminAddMachineForm" class="admin-inline-form">
+      <input type="text" id="admMachineCode" placeholder="Machine ID (e.g. AUTO-01)" required />
+      <input type="text" id="admMachineName" placeholder="Name (e.g. Steam Autoclave 1)" required />
+      <select id="admMachineType" required>
+        <option value="Steam Autoclave">Steam Autoclave</option>
+        <option value="ETO Sterilizer">ETO Sterilizer</option>
+        <option value="Plasma Sterilizer">Plasma Sterilizer</option>
+        <option value="Washer Disinfector">Washer Disinfector</option>
+      </select>
+      <input type="number" id="admMachineCycleMins" placeholder="Default Cycle (mins)" value="45" required />
+      <button type="submit" class="btn-primary">+ Add Machine</button>
+    </form>
+
+    <div class="table-responsive">
+      <table class="admin-table">
+        <thead>
+          <tr>
+            <th>Machine ID</th>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Default Cycle</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="adminMachineTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- TAB 3: RETIRED INSTRUMENTS OVERRIDE -->
+  <div id="retiredTab" class="admin-tab-panel hidden">
+    <p class="panel-note">Instruments automatically move here upon reaching their cycle limit. Admins can inspect or permanently archive them.</p>
+    <div class="table-responsive">
+      <table class="admin-table">
+        <thead>
+          <tr>
+            <th>Barcode</th>
+            <th>Instrument Name</th>
+            <th>Type</th>
+            <th>Cycles Used / Limit</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="adminRetiredTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- TAB 4: SYSTEM AUDIT LOG -->
+  <div id="auditTab" class="admin-tab-panel hidden">
+    <div class="panel-toolbar">
+      <span>Tracks admin changes, logins, and overrides</span>
+      <button class="btn-danger-sm" onclick="clearAuditLogs()">Clear Logs</button>
+    </div>
+    <div class="table-responsive">
+      <table class="admin-table">
+        <thead>
+          <tr>
+            <th>Timestamp</th>
+            <th>User</th>
+            <th>Action</th>
+            <th>Details</th>
+          </tr>
+        </thead>
+        <tbody id="adminAuditTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
